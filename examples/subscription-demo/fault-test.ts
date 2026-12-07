@@ -22,7 +22,10 @@ async function main() {
     latencyMs: 100,
   });
 
-  const operations = [
+  const operations: {
+    name: string;
+    handler: () => Promise<unknown>;
+  }[] = [
     {
       name: "payment.charge",
       handler: async () => ({

@@ -94,11 +94,16 @@ export class TimeShift {
     return this.runtime.faults.getRules();
   }
 
-  async execute<T>(
+  execute<T>(
     operation: string,
     handler: () => T | Promise<T>,
+    options: { random?: () => number } = {},
   ): Promise<T> {
-    return this.runtime.faults.execute(operation, handler);
+    return this.runtime.execute(operation, handler, options);
+  }
+
+  getSeed(): number | string | undefined {
+    return this.runtime.getSeed();
   }
 
   getFaultExecutionHistory(): FaultExecutionRecord[] {

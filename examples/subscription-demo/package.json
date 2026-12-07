@@ -6,7 +6,8 @@
   "scripts": {
     "demo": "tsx history-test.ts",
     "recurring": "tsx recurring-test.ts",
-    "faults": "tsx fault-test.ts"
+    "faults": "tsx fault-test.ts",
+    "determinism": "tsx determinism-test.ts"
   },
   "dependencies": {
     "@timeshift/sdk": "workspace:*"

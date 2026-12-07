@@ -1,6 +1,7 @@
 export interface SimulationConfig {
   startTime: Date;
   speed?: number;
+  seed?: number | string;
 }
 
 export interface SimulationEvent {
@@ -8,8 +9,6 @@ export interface SimulationEvent {
   name: string;
   scheduledAt: Date;
   payload?: unknown;
-
-  // Populated automatically for recurring events.
   recurrenceId?: string;
   occurrence?: number;
   sourceEventId?: string;

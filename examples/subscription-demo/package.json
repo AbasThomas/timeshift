@@ -1,0 +1,15 @@
+{
+  "name": "@timeshift/example-subscription-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "tsx history-test.ts"
+  },
+  "dependencies": {
+    "@timeshift/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}

@@ -1,0 +1,101 @@
+import { SimulationRuntime } from "@timeshift/engine";
+import type {
+  SimulationConfig,
+  SimulationEvent
+} from "@timeshift/engine";
+
+import type { FaultRule } from "@timeshift/fault-injection";
+import type {
+  EventExecutionRecord,
+  RecurringEventOptions
+} from "@timeshift/scheduler";
+
+export class TimeShift {
+  private runtime: SimulationRuntime;
+
+  constructor(config: SimulationConfig) {
+    this.runtime = new SimulationRuntime(config);
+  }
+
+  start(): void {
+    this.runtime.start();
+  }
+
+  pause(): void {
+    this.runtime.pause();
+  }
+
+  resume(): void {
+    if (this.runtime.getStatus() !== "paused") {
+      throw new Error("Simulation is not paused.");
+    }
+
+    this.runtime.start();
+  }
+
+  stop(): void {
+    this.runtime.stop();
+  }
+
+  now(): Date {
+    return this.runtime.clock.now();
+  }
+
+  advanceBy(milliseconds: number): void {
+    this.runtime.advanceBy(milliseconds);
+  }
+
+  schedule(event: SimulationEvent): void {
+    this.runtime.scheduler.schedule(event);
+  }
+
+  scheduleRecurring(
+    event: SimulationEvent,
+    options: RecurringEventOptions
+  ): string {
+    return this.runtime.scheduler.scheduleRecurring(event, options);
+  }
+
+  cancelRecurring(recurrenceId: string): boolean {
+    return this.runtime.scheduler.cancelRecurring(recurrenceId);
+  }
+
+  on(
+    eventName: string,
+    handler: (event: SimulationEvent) => unknown
+  ): void {
+    this.runtime.scheduler.on(eventName, handler);
+  }
+
+  getPendingEvents(): SimulationEvent[] {
+    return this.runtime.scheduler.getPendingEvents();
+  }
+
+  getExecutionHistory(): EventExecutionRecord[] {
+    return this.runtime.scheduler.getExecutionHistory();
+  }
+
+  clearExecutionHistory(): void {
+    this.runtime.scheduler.clearExecutionHistory();
+  }
+
+  addFault(rule: FaultRule): void {
+    this.runtime.faults.addRule(rule);
+  }
+
+  removeFault(id: string): boolean {
+    return this.runtime.faults.removeRule(id);
+  }
+
+  getFaults(): FaultRule[] {
+    return this.runtime.faults.getRules();
+  }
+
+  shouldTriggerFault(id: string, random?: number): boolean {
+    return this.runtime.faults.shouldTrigger(id, random);
+  }
+
+  getStatus() {
+    return this.runtime.getStatus();
+  }
+}

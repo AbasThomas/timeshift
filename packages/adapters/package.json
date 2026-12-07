@@ -1,0 +1,15 @@
+{
+  "name": "@timeshift/adapters",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@timeshift/engine": "workspace:*",
+    "@timeshift/scheduler": "workspace:*",
+    "@timeshift/fault-injection": "workspace:*"
+  }
+}

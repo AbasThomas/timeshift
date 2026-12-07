@@ -6,7 +6,7 @@ describe("EventScheduler", () => {
   const start = new Date("2027-01-01T00:00:00.000Z");
   const day = 24 * 60 * 60 * 1000;
 
-  it("executes events chronologically", () => {
+  it("executes events chronologically", async () => {
     const clock = new VirtualClock(start);
     const scheduler = new EventScheduler(clock);
     const results: string[] = [];
@@ -28,12 +28,12 @@ describe("EventScheduler", () => {
       scheduledAt: new Date(start.getTime() + day)
     });
 
-    scheduler.runUntil(new Date(start.getTime() + 4 * day));
+    await scheduler.runUntil(new Date(start.getTime() + 4 * day));
 
     expect(results).toEqual(["first", "second"]);
   });
 
-  it("executes events scheduled by handlers during the same run", () => {
+  it("executes events scheduled by handlers during the same run", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
     const handler = vi.fn();
 
@@ -53,12 +53,12 @@ describe("EventScheduler", () => {
       scheduledAt: new Date(start.getTime() + day)
     });
 
-    scheduler.runUntil(new Date(start.getTime() + 3 * day));
+    await scheduler.runUntil(new Date(start.getTime() + 3 * day));
 
     expect(handler).toHaveBeenCalledOnce();
   });
 
-  it("records successful execution", () => {
+  it("records successful execution", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
 
     scheduler.on("success", () => ({ result: "ok" }));
@@ -69,7 +69,7 @@ describe("EventScheduler", () => {
       scheduledAt: start
     });
 
-    scheduler.runDueEvents();
+    await scheduler.runDueEvents();
 
     const record = scheduler.getExecutionHistory()[0];
 
@@ -77,7 +77,7 @@ describe("EventScheduler", () => {
     expect(record.result).toEqual({ result: "ok" });
   });
 
-  it("records handler failures and continues execution", () => {
+  it("records handler failures and continues execution", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
     const later = vi.fn();
 
@@ -99,13 +99,13 @@ describe("EventScheduler", () => {
       scheduledAt: start
     });
 
-    scheduler.runDueEvents();
+    await scheduler.runDueEvents();
 
     expect(scheduler.getExecutionHistory()[0].status).toBe("failed");
     expect(later).toHaveBeenCalledOnce();
   });
 
-  it("records missing handlers as failures", () => {
+  it("records missing handlers as failures", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
 
     scheduler.schedule({
@@ -114,12 +114,34 @@ describe("EventScheduler", () => {
       scheduledAt: start
     });
 
-    scheduler.runDueEvents();
+    await scheduler.runDueEvents();
 
     expect(scheduler.getExecutionHistory()[0].status).toBe("failed");
   });
 
-  it("supports recurring events at fixed intervals", () => {
+  it("supports async handlers", async () => {
+    const scheduler = new EventScheduler(new VirtualClock(start));
+
+    scheduler.on("async.test", async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return "async-result";
+    });
+
+    scheduler.schedule({
+      id: "async-event",
+      name: "async.test",
+      scheduledAt: start
+    });
+
+    await scheduler.runDueEvents();
+
+    const record = scheduler.getExecutionHistory()[0];
+
+    expect(record.status).toBe("completed");
+    expect(record.result).toBe("async-result");
+  });
+
+  it("supports recurring events at fixed intervals", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
     const handler = vi.fn();
 
@@ -137,7 +159,7 @@ describe("EventScheduler", () => {
       }
     );
 
-    scheduler.runUntil(new Date(start.getTime() + 5 * day));
+    await scheduler.runUntil(new Date(start.getTime() + 5 * day));
 
     const history = scheduler.getExecutionHistory();
 
@@ -153,7 +175,7 @@ describe("EventScheduler", () => {
     ]);
   });
 
-  it("stops recurring events at maxOccurrences", () => {
+  it("stops recurring events at maxOccurrences", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
 
     scheduler.on("daily", () => undefined);
@@ -170,13 +192,13 @@ describe("EventScheduler", () => {
       }
     );
 
-    scheduler.runUntil(new Date(start.getTime() + 10 * day));
+    await scheduler.runUntil(new Date(start.getTime() + 10 * day));
 
     expect(scheduler.getExecutionHistory()).toHaveLength(2);
     expect(scheduler.getPendingEvents()).toHaveLength(0);
   });
 
-  it("respects recurring event end dates", () => {
+  it("respects recurring event end dates", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
 
     scheduler.on("daily", () => undefined);
@@ -193,12 +215,12 @@ describe("EventScheduler", () => {
       }
     );
 
-    scheduler.runUntil(new Date(start.getTime() + 5 * day));
+    await scheduler.runUntil(new Date(start.getTime() + 5 * day));
 
     expect(scheduler.getExecutionHistory()).toHaveLength(3);
   });
 
-  it("cancels remaining recurring occurrences", () => {
+  it("cancels remaining recurring occurrences", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
     const handler = vi.fn();
 
@@ -215,12 +237,12 @@ describe("EventScheduler", () => {
       }
     );
 
-    scheduler.runUntil(new Date(start.getTime()));
+    await scheduler.runUntil(new Date(start.getTime()));
 
     expect(scheduler.cancelRecurring(recurrenceId)).toBe(true);
     expect(scheduler.getPendingEvents()).toHaveLength(0);
 
-    scheduler.runUntil(new Date(start.getTime() + 5 * day));
+    await scheduler.runUntil(new Date(start.getTime() + 5 * day));
 
     expect(handler).toHaveBeenCalledOnce();
     expect(scheduler.cancelRecurring(recurrenceId)).toBe(false);
@@ -256,7 +278,7 @@ describe("EventScheduler", () => {
     ).toThrow();
   });
 
-  it("preserves recurring metadata in execution history", () => {
+  it("preserves recurring metadata in execution history", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
 
     scheduler.on("daily", () => undefined);
@@ -273,7 +295,7 @@ describe("EventScheduler", () => {
       }
     );
 
-    scheduler.runUntil(new Date(start.getTime() + 2 * day));
+    await scheduler.runUntil(new Date(start.getTime() + 2 * day));
 
     const history = scheduler.getExecutionHistory();
 
@@ -294,7 +316,7 @@ describe("EventScheduler", () => {
     ).toThrow();
   });
 
-  it("clears execution history independently", () => {
+  it("clears execution history independently", async () => {
     const scheduler = new EventScheduler(new VirtualClock(start));
 
     scheduler.on("test", () => undefined);
@@ -305,9 +327,127 @@ describe("EventScheduler", () => {
       scheduledAt: start
     });
 
-    scheduler.runDueEvents();
+    await scheduler.runDueEvents();
     scheduler.clearExecutionHistory();
 
     expect(scheduler.getExecutionHistory()).toHaveLength(0);
+  });
+
+  it("rejects duplicate recurring template IDs", () => {
+    const clock = new VirtualClock(start);
+    const scheduler = new EventScheduler(clock);
+
+    scheduler.scheduleRecurring(
+      {
+        id: "billing",
+        name: "charge",
+        scheduledAt: start,
+      },
+      { intervalMs: 1000 },
+    );
+
+    expect(() =>
+      scheduler.scheduleRecurring(
+        {
+          id: "billing",
+          name: "charge",
+          scheduledAt: start,
+        },
+        { intervalMs: 2000 },
+      ),
+    ).toThrow(/already reserved/);
+  });
+
+  it("rejects IDs reserved by recurring occurrences", () => {
+    const clock = new VirtualClock(start);
+    const scheduler = new EventScheduler(clock);
+
+    scheduler.scheduleRecurring(
+      {
+        id: "billing",
+        name: "charge",
+        scheduledAt: start,
+      },
+      { intervalMs: 1000 },
+    );
+
+    expect(() =>
+      scheduler.schedule({
+        id: "billing::2",
+        name: "other",
+        scheduledAt: start,
+      }),
+    ).toThrow(/already reserved/);
+  });
+
+  it("rejects same-time dynamic scheduling during execution", async () => {
+    const clock = new VirtualClock(start);
+    const scheduler = new EventScheduler(clock);
+
+    scheduler.on("self", async () => {
+      scheduler.schedule({
+        id: "self-again",
+        name: "self",
+        scheduledAt: clock.now(),
+      });
+    });
+
+    scheduler.schedule({
+      id: "self-first",
+      name: "self",
+      scheduledAt: clock.now(),
+    });
+
+    await scheduler.runDueEvents();
+
+    const history = scheduler.getExecutionHistory();
+
+    expect(history).toHaveLength(1);
+    expect(history[0].status).toBe("failed");
+    expect(history[0].error?.message).toContain(
+      "must be in the future",
+    );
+  });
+
+  it("allows future events scheduled during execution", async () => {
+    const clock = new VirtualClock(start);
+    const scheduler = new EventScheduler(clock);
+
+    scheduler.on("first", () => {
+      scheduler.schedule({
+        id: "future-event",
+        name: "second",
+        scheduledAt: new Date("2027-01-01T00:00:01Z"),
+      });
+    });
+
+    scheduler.on("second", () => "done");
+
+    scheduler.schedule({
+      id: "first-event",
+      name: "first",
+      scheduledAt: clock.now(),
+    });
+
+    const executed = await scheduler.runUntil(
+      new Date("2027-01-01T00:00:02Z"),
+    );
+
+    expect(executed).toBe(2);
+    expect(scheduler.getExecutionHistory()).toHaveLength(2);
+  });
+
+  it("cancels an individual pending event", () => {
+    const scheduler = new EventScheduler(new VirtualClock(start));
+
+    scheduler.schedule({
+      id: "cancel-me",
+      name: "task",
+      scheduledAt: new Date("2027-01-01T00:00:01Z"),
+    });
+
+    expect(scheduler.cancel("cancel-me")).toBe(true);
+    expect(scheduler.cancel("cancel-me")).toBe(false);
+    expect(scheduler.getPendingEvents()).toHaveLength(0);
   });
 });

@@ -20,20 +20,20 @@ export class TimeShift {
     this.runtime = new SimulationRuntime(config);
   }
 
-  start(): void {
-    this.runtime.start();
+  async start(): Promise<void> {
+    await this.runtime.start();
   }
 
   pause(): void {
     this.runtime.pause();
   }
 
-  resume(): void {
+  async resume(): Promise<void> {
     if (this.runtime.getStatus() !== "paused") {
       throw new Error("Simulation is not paused.");
     }
 
-    this.runtime.start();
+    await this.runtime.start();
   }
 
   stop(): void {
@@ -44,8 +44,8 @@ export class TimeShift {
     return this.runtime.clock.now();
   }
 
-  advanceBy(milliseconds: number): void {
-    this.runtime.advanceBy(milliseconds);
+  async advanceBy(milliseconds: number): Promise<void> {
+    await this.runtime.advanceBy(milliseconds);
   }
 
   schedule(event: SimulationEvent): void {
@@ -61,6 +61,10 @@ export class TimeShift {
 
   cancelRecurring(recurrenceId: string): boolean {
     return this.runtime.scheduler.cancelRecurring(recurrenceId);
+  }
+
+  cancel(eventId: string): boolean {
+    return this.runtime.scheduler.cancel(eventId);
   }
 
   on(

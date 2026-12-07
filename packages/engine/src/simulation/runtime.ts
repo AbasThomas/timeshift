@@ -1,4 +1,5 @@
 import { VirtualClock } from "../clock/virtual-clock";
+import { VirtualTimerService } from "../clock/virtual-timer";
 import { EventScheduler } from "@timeshift/scheduler";
 import { FaultInjector } from "@timeshift/fault-injection";
 import { SeededRandom } from "../random";
@@ -10,6 +11,7 @@ export interface FaultExecutionOptions {
 
 export class SimulationRuntime {
   readonly clock: VirtualClock;
+  readonly timers: VirtualTimerService;
   readonly scheduler: EventScheduler;
   readonly faults: FaultInjector;
   readonly seed?: number | string;
@@ -21,8 +23,14 @@ export class SimulationRuntime {
 
   constructor(config: SimulationConfig) {
     this.clock = new VirtualClock(config.startTime);
-    this.scheduler = new EventScheduler(this.clock);
-    this.faults = new FaultInjector();
+    this.timers = new VirtualTimerService(this.clock);
+
+    this.scheduler = new EventScheduler(
+      this.clock,
+      this.timers,
+    );
+
+    this.faults = new FaultInjector(this.timers);
 
     this.seed = config.seed;
 
@@ -34,7 +42,7 @@ export class SimulationRuntime {
     }
   }
 
-  start(): void {
+  async start(): Promise<void> {
     if (this.status !== "idle" && this.status !== "paused") {
       throw new Error(
         "Simulation cannot be started in its current state.",
@@ -42,23 +50,25 @@ export class SimulationRuntime {
     }
 
     this.status = "running";
-    this.scheduler.runDueEvents();
+    await this.scheduler.runDueEvents();
   }
 
-  advanceBy(milliseconds: number): void {
+  async advanceBy(milliseconds: number): Promise<void> {
     if (this.status !== "running") {
       throw new Error("Simulation must be running to advance time.");
     }
 
     if (!Number.isFinite(milliseconds) || milliseconds < 0) {
-      throw new Error("Advance must be a non-negative finite number.");
+      throw new Error(
+        "Advance must be a non-negative finite number.",
+      );
     }
 
     const target = new Date(
       this.clock.now().getTime() + milliseconds,
     );
 
-    this.scheduler.runUntil(target);
+    await this.scheduler.runUntil(target);
   }
 
   execute<T>(
@@ -66,10 +76,16 @@ export class SimulationRuntime {
     handler: () => T | Promise<T>,
     options: FaultExecutionOptions = {},
   ): Promise<T> {
-    return this.faults.execute(operation, handler, {
-      ...options,
-      random: options.random ?? this.random,
-    });
+    const execution = this.faults.execute(
+      operation,
+      handler,
+      {
+        ...options,
+        random: options.random ?? this.random,
+      },
+    );
+
+    return this.timers.runWithTimers(execution);
   }
 
   pause(): void {

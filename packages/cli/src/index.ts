@@ -15,7 +15,7 @@ program
   .description("Run a virtual-time simulation")
   .option("-s, --start <date>", "Simulation start date", new Date().toISOString())
   .option("-a, --advance <days>", "Advance virtual time by days", "1")
-  .action((options) => {
+  .action(async (options) => {
     const startTime = new Date(options.start);
     const days = Number(options.advance);
 
@@ -33,12 +33,12 @@ program
 
     const simulation = new TimeShift({ startTime });
 
-    simulation.start();
+    await simulation.start();
 
     console.log("Simulation started.");
     console.log("Start:", simulation.now().toISOString());
 
-    simulation.advanceBy(days * 24 * 60 * 60 * 1000);
+    await simulation.advanceBy(days * 24 * 60 * 60 * 1000);
 
     console.log("Current:", simulation.now().toISOString());
 

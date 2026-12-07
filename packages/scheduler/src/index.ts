@@ -1,6 +1,12 @@
 import type { VirtualClock, SimulationEvent } from "@timeshift/engine";
 
-export type EventHandler = (event: SimulationEvent) => unknown;
+export interface EventExecutionTimerDriver {
+  runWithTimers<T>(operation: Promise<T>): Promise<T>;
+}
+
+export type EventHandler = (
+  event: SimulationEvent,
+) => unknown | Promise<unknown>;
 
 export interface RecurringEventOptions {
   intervalMs: number;
@@ -18,15 +24,13 @@ export interface EventExecutionRecord {
   startedAt: Date;
   finishedAt: Date;
   status: ExecutionStatus;
+  // Real elapsed wall-clock time, not virtual simulation time.
   wallDurationMs: number;
   recurrenceId?: string;
   occurrence?: number;
   sourceEventId?: string;
   result?: unknown;
-  error?: {
-    name: string;
-    message: string;
-  };
+  error?: { name: string; message: string };
 }
 
 interface RecurrenceDefinition {
@@ -43,31 +47,34 @@ export class EventScheduler {
   private handlers = new Map<string, EventHandler>();
   private history: EventExecutionRecord[] = [];
   private recurrences = new Map<string, RecurrenceDefinition>();
-
+  private reservedIds = new Set<string>();
   private executionSequence = 0;
   private recurrenceSequence = 0;
+  private running = false;
 
-  constructor(private readonly clock: VirtualClock) {}
+  constructor(
+    private readonly clock: VirtualClock,
+    private readonly timerDriver?: EventExecutionTimerDriver,
+  ) {}
 
   schedule(event: SimulationEvent): void {
     this.validateEvent(event);
+    this.assertEventIdAvailable(event.id);
 
-    if (this.events.some((item) => item.id === event.id)) {
-      throw new Error(`Event "${event.id}" already exists.`);
-    }
-
-    this.events.push(event);
+    this.reservedIds.add(event.id);
+    this.events.push(this.cloneEvent(event));
     this.sortEvents();
   }
 
   scheduleRecurring(
     event: SimulationEvent,
-    options: RecurringEventOptions
+    options: RecurringEventOptions,
   ): string {
     this.validateEvent(event);
+    this.assertEventIdAvailable(event.id);
 
     if (!Number.isFinite(options.intervalMs) || options.intervalMs <= 0) {
-      throw new Error("Recurring interval must be greater than zero.");
+      throw new Error("Recurring interval must be a positive finite number.");
     }
 
     if (
@@ -79,89 +86,111 @@ export class EventScheduler {
     }
 
     if (
-      options.endsAt &&
+      options.endsAt !== undefined &&
       (!Number.isFinite(options.endsAt.getTime()) ||
         options.endsAt.getTime() < event.scheduledAt.getTime())
     ) {
-      throw new Error("endsAt must be valid and not precede the first event.");
+      throw new Error("endsAt must be a valid date on or after the first occurrence.");
     }
 
     const recurrenceId = `recurrence-${++this.recurrenceSequence}`;
 
-    const definition: RecurrenceDefinition = {
+    this.reservedIds.add(event.id);
+
+    this.recurrences.set(recurrenceId, {
       id: recurrenceId,
-      template: { ...event },
+      template: this.cloneEvent(event),
       intervalMs: options.intervalMs,
       maxOccurrences: options.maxOccurrences,
-      endsAt: options.endsAt
-        ? new Date(options.endsAt)
-        : undefined,
-      nextOccurrence: 1
-    };
+      endsAt: options.endsAt ? new Date(options.endsAt) : undefined,
+      nextOccurrence: 1,
+    });
 
-    this.recurrences.set(recurrenceId, definition);
     this.enqueueNextOccurrence(recurrenceId);
 
     return recurrenceId;
   }
 
   cancelRecurring(recurrenceId: string): boolean {
-    const existed = this.recurrences.delete(recurrenceId);
+    const recurrence = this.recurrences.get(recurrenceId);
 
-    if (!existed) {
-      return false;
-    }
+    if (!recurrence) return false;
 
+    this.recurrences.delete(recurrenceId);
     this.events = this.events.filter(
-      (event) => event.recurrenceId !== recurrenceId
+      (event) => event.recurrenceId !== recurrenceId,
     );
 
     return true;
   }
 
+  cancel(eventId: string): boolean {
+    const index = this.events.findIndex((event) => event.id === eventId);
+
+    if (index === -1) return false;
+
+    this.events.splice(index, 1);
+    return true;
+  }
+
   on(eventName: string, handler: EventHandler): void {
+    if (!eventName) throw new Error("Event name is required.");
+
+    if (typeof handler !== "function") {
+      throw new Error("Event handler must be a function.");
+    }
+
     this.handlers.set(eventName, handler);
   }
 
-  runUntil(target: Date): number {
+  async runUntil(target: Date): Promise<number> {
     if (!Number.isFinite(target.getTime())) {
       throw new Error("Target time must be a valid date.");
     }
 
     if (target.getTime() < this.clock.now().getTime()) {
-      throw new Error("Cannot run scheduler backwards.");
+      throw new Error("Cannot run simulation backwards.");
     }
 
+    if (this.running) {
+      throw new Error("Scheduler is already executing a simulation run.");
+    }
+
+    this.running = true;
     let executed = 0;
 
-    while (this.events.length > 0) {
-      const next = this.events[0];
+    try {
+      while (this.events.length > 0) {
+        const next = this.events[0];
 
-      if (next.scheduledAt.getTime() > target.getTime()) {
-        break;
+        if (next.scheduledAt.getTime() > target.getTime()) break;
+
+        this.events.shift();
+
+        if (next.scheduledAt.getTime() > this.clock.now().getTime()) {
+          this.clock.advanceTo(next.scheduledAt);
+        }
+
+        await this.executeEvent(next);
+        executed++;
       }
 
-      this.events.shift();
-      this.clock.advanceTo(next.scheduledAt);
+      if (target.getTime() > this.clock.now().getTime()) {
+        this.clock.advanceTo(target);
+      }
 
-      this.executeEvent(next);
-      executed++;
+      return executed;
+    } finally {
+      this.running = false;
     }
-
-    this.clock.advanceTo(target);
-
-    return executed;
   }
 
-  runDueEvents(): number {
+  async runDueEvents(): Promise<number> {
     return this.runUntil(this.clock.now());
   }
 
   getPendingEvents(): SimulationEvent[] {
-    return this.events.map((event) => ({
-      ...event,
-      scheduledAt: new Date(event.scheduledAt)
-    }));
+    return this.events.map((event) => this.cloneEvent(event));
   }
 
   getExecutionHistory(): EventExecutionRecord[] {
@@ -170,7 +199,7 @@ export class EventScheduler {
       scheduledAt: new Date(record.scheduledAt),
       startedAt: new Date(record.startedAt),
       finishedAt: new Date(record.finishedAt),
-      error: record.error ? { ...record.error } : undefined
+      error: record.error ? { ...record.error } : undefined,
     }));
   }
 
@@ -178,6 +207,8 @@ export class EventScheduler {
     this.history = [];
   }
 
+  // Clears pending events and recurrence definitions.
+  // Execution history and lifetime ID reservations are intentionally preserved.
   clear(): void {
     this.events = [];
     this.recurrences.clear();
@@ -192,11 +223,32 @@ export class EventScheduler {
       !event.scheduledAt ||
       !Number.isFinite(event.scheduledAt.getTime())
     ) {
-      throw new Error("Event must have a valid scheduledAt date.");
+      throw new Error("Event scheduledAt must be a valid date.");
     }
 
-    if (event.scheduledAt.getTime() < this.clock.now().getTime()) {
+    const scheduledTime = event.scheduledAt.getTime();
+    const currentTime = this.clock.now().getTime();
+
+    if (scheduledTime < currentTime) {
       throw new Error("Cannot schedule an event in the past.");
+    }
+
+    // During execution, dynamically scheduled events must move time forward.
+    if (this.running && scheduledTime <= currentTime) {
+      throw new Error("Events scheduled during execution must be in the future.");
+    }
+  }
+
+  private assertEventIdAvailable(id: string): void {
+    const conflicts = (existingId: string) =>
+      existingId === id ||
+      existingId.startsWith(`${id}::`) ||
+      id.startsWith(`${existingId}::`);
+
+    for (const reservedId of this.reservedIds) {
+      if (conflicts(reservedId)) {
+        throw new Error(`Event ID "${id}" is already reserved.`);
+      }
     }
   }
 
@@ -215,36 +267,36 @@ export class EventScheduler {
       return;
     }
 
-    const scheduledAt = new Date(
+    const timestamp =
       recurrence.template.scheduledAt.getTime() +
-        (occurrence - 1) * recurrence.intervalMs
-    );
+      (occurrence - 1) * recurrence.intervalMs;
 
     if (
       recurrence.endsAt &&
-      scheduledAt.getTime() > recurrence.endsAt.getTime()
+      timestamp > recurrence.endsAt.getTime()
     ) {
       this.recurrences.delete(recurrenceId);
       return;
     }
 
     const event: SimulationEvent = {
-      ...recurrence.template,
+      ...this.cloneEvent(recurrence.template),
       id: `${recurrence.template.id}::${occurrence}`,
-      sourceEventId: recurrence.template.id,
+      scheduledAt: new Date(timestamp),
       recurrenceId,
       occurrence,
-      scheduledAt
+      sourceEventId: recurrence.template.id,
     };
 
+    this.reservedIds.add(event.id);
+    this.events.push(event);
     recurrence.nextOccurrence++;
 
-    this.events.push(event);
     this.sortEvents();
   }
 
-  private executeEvent(event: SimulationEvent): void {
-    const startedAt = this.clock.now();
+  private async executeEvent(event: SimulationEvent): Promise<void> {
+    const virtualStart = new Date(this.clock.now());
     const wallStart = Date.now();
 
     const record: EventExecutionRecord = {
@@ -252,13 +304,13 @@ export class EventScheduler {
       eventId: event.id,
       eventName: event.name,
       scheduledAt: new Date(event.scheduledAt),
-      startedAt,
-      finishedAt: new Date(startedAt),
+      startedAt: new Date(virtualStart),
+      finishedAt: new Date(virtualStart),
       status: "completed",
       wallDurationMs: 0,
       recurrenceId: event.recurrenceId,
       occurrence: event.occurrence,
-      sourceEventId: event.sourceEventId
+      sourceEventId: event.sourceEventId,
     };
 
     this.history.push(record);
@@ -267,32 +319,25 @@ export class EventScheduler {
       const handler = this.handlers.get(event.name);
 
       if (!handler) {
-        throw new Error(
-          `No handler registered for event "${event.name}".`
-        );
+        throw new Error(`No handler registered for event "${event.name}".`);
       }
 
-      const result = handler(event);
+      const execution = Promise.resolve().then(() =>
+        handler(this.cloneEvent(event)),
+      );
 
-      if (
-        result !== null &&
-        (typeof result === "object" || typeof result === "function") &&
-        typeof (result as { then?: unknown }).then === "function"
-      ) {
-        throw new Error(
-          "Async event handlers are not supported yet."
-        );
-      }
-
-      record.result = result;
+      record.result = this.timerDriver
+        ? await this.timerDriver.runWithTimers(execution)
+        : await execution;
+      record.status = "completed";
     } catch (error) {
       record.status = "failed";
       record.error = {
         name: error instanceof Error ? error.name : "Error",
-        message: error instanceof Error ? error.message : String(error)
+        message: error instanceof Error ? error.message : String(error),
       };
     } finally {
-      record.finishedAt = this.clock.now();
+      record.finishedAt = new Date(this.clock.now());
       record.wallDurationMs = Date.now() - wallStart;
 
       if (event.recurrenceId) {
@@ -301,10 +346,17 @@ export class EventScheduler {
     }
   }
 
+  private cloneEvent(event: SimulationEvent): SimulationEvent {
+    return {
+      ...event,
+      scheduledAt: new Date(event.scheduledAt),
+    };
+  }
+
   private sortEvents(): void {
     this.events.sort(
       (a, b) =>
-        a.scheduledAt.getTime() - b.scheduledAt.getTime()
+        a.scheduledAt.getTime() - b.scheduledAt.getTime(),
     );
   }
 }

@@ -31,6 +31,14 @@ export interface FaultExecutionOptions {
   random?: () => number;
 }
 
+export interface VirtualFaultTimer {
+  now(): number;
+  schedule(milliseconds: number): {
+    promise: Promise<void>;
+    cancel(): void;
+  };
+}
+
 export class InjectedFaultError extends Error {
   constructor(message: string) {
     super(message);
@@ -56,6 +64,10 @@ export class FaultInjector {
   private rules = new Map<string, FaultRule>();
   private history: FaultExecutionRecord[] = [];
   private executionCounter = 0;
+
+  constructor(
+    private readonly virtualTimer?: VirtualFaultTimer,
+  ) {}
 
   addRule(rule: FaultRule): void {
     if (!rule.id.trim()) {
@@ -83,10 +95,7 @@ export class FaultInjector {
       throw new Error("Latency must be a non-negative finite number.");
     }
 
-    if (
-      rule.target !== undefined &&
-      !rule.target.trim()
-    ) {
+    if (rule.target !== undefined && !rule.target.trim()) {
       throw new Error("Fault target cannot be empty.");
     }
 
@@ -112,9 +121,7 @@ export class FaultInjector {
   ): boolean {
     const rule = this.rules.get(id);
 
-    if (!rule || !rule.enabled) {
-      return false;
-    }
+    if (!rule || !rule.enabled) return false;
 
     return random() < (rule.probability ?? 1);
   }
@@ -154,7 +161,10 @@ export class FaultInjector {
     const random = options.random ?? Math.random;
     const fault = this.selectFault(operation, random);
 
-    const startedAt = Date.now();
+    const now = () =>
+      this.virtualTimer?.now() ?? Date.now();
+
+    const startedAt = now();
     const executionId = `operation-${++this.executionCounter}`;
 
     let status: FaultExecutionStatus = "success";
@@ -162,7 +172,9 @@ export class FaultInjector {
     let failure: Error | undefined;
 
     try {
-      if (fault) {
+      if (!fault) {
+        result = await handler();
+      } else {
         switch (fault.type) {
           case "latency": {
             await this.delay(fault.latencyMs ?? 1000);
@@ -190,8 +202,6 @@ export class FaultInjector {
             );
           }
         }
-      } else {
-        result = await handler();
       }
     } catch (error) {
       failure =
@@ -204,7 +214,7 @@ export class FaultInjector {
           ? "timed_out"
           : "failed";
     } finally {
-      const finishedAt = Date.now();
+      const finishedAt = now();
 
       this.history.push({
         id: executionId,
@@ -218,15 +228,18 @@ export class FaultInjector {
       });
     }
 
-    if (failure) {
-      throw failure;
-    }
+    if (failure) throw failure;
 
     return result as T;
   }
 
-  private delay(milliseconds: number): Promise<void> {
-    return new Promise((resolve) => {
+  private async delay(milliseconds: number): Promise<void> {
+    if (this.virtualTimer) {
+      await this.virtualTimer.schedule(milliseconds).promise;
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
       setTimeout(resolve, milliseconds);
     });
   }
@@ -235,9 +248,26 @@ export class FaultInjector {
     handler: () => T | Promise<T>,
     timeoutMs: number,
   ): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
     const operation = Promise.resolve().then(handler);
+
+    if (this.virtualTimer) {
+      const timer = this.virtualTimer.schedule(timeoutMs);
+
+      try {
+        return await Promise.race([
+          operation,
+          timer.promise.then(() => {
+            throw new FaultTimeoutError(
+              `Operation exceeded the ${timeoutMs}ms timeout.`,
+            );
+          }),
+        ]);
+      } finally {
+        timer.cancel();
+      }
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {

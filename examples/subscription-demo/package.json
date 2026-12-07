@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "demo": "tsx history-test.ts"
+    "demo": "tsx history-test.ts",
+    "recurring": "tsx recurring-test.ts",
+    "faults": "tsx fault-test.ts"
   },
   "dependencies": {
     "@timeshift/sdk": "workspace:*"

@@ -4,7 +4,10 @@ import type {
   SimulationEvent
 } from "@timeshift/engine";
 
-import type { FaultRule } from "@timeshift/fault-injection";
+import type {
+  FaultExecutionRecord,
+  FaultRule,
+} from "@timeshift/fault-injection";
 import type {
   EventExecutionRecord,
   RecurringEventOptions
@@ -91,7 +94,25 @@ export class TimeShift {
     return this.runtime.faults.getRules();
   }
 
-  shouldTriggerFault(id: string, random?: number): boolean {
+  async execute<T>(
+    operation: string,
+    handler: () => T | Promise<T>,
+  ): Promise<T> {
+    return this.runtime.faults.execute(operation, handler);
+  }
+
+  getFaultExecutionHistory(): FaultExecutionRecord[] {
+    return this.runtime.faults.getExecutionHistory();
+  }
+
+  clearFaultExecutionHistory(): void {
+    this.runtime.faults.clearExecutionHistory();
+  }
+
+  shouldTriggerFault(
+    id: string,
+    random?: () => number,
+  ): boolean {
     return this.runtime.faults.shouldTrigger(id, random);
   }
 

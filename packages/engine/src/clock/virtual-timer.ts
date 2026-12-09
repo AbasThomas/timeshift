@@ -83,6 +83,12 @@ export class VirtualTimerService {
 
         if (settled) break;
 
+        // Let pending promise continuations run before advancing time,
+        // so an operation that is about to settle is not beaten by a timer.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+        if (settled) break;
+
         this.advanceToNextTimer();
       }
 

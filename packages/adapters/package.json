@@ -2,14 +2,16 @@
   "name": "@timeshift/adapters",
   "version": "0.1.0",
   "private": true,
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./src/index.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@timeshift/engine": "workspace:*",
     "@timeshift/scheduler": "workspace:*",
     "@timeshift/fault-injection": "workspace:*"
-  }
+  },
+  "type": "module"
 }

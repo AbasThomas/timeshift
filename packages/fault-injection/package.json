@@ -2,13 +2,15 @@
   "name": "@timeshift/fault-injection",
   "version": "0.1.0",
   "private": true,
-  "main": "./src/index.ts",
+  "main": "./dist/index.js",
   "types": "./src/index.ts",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.json"
   },
   "devDependencies": {
     "vitest": "^3.2.4"
-  }
+  },
+  "type": "module"
 }

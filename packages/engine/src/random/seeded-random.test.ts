@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SeededRandom } from "./seeded-random";
+import { SeededRandom } from "./seeded-random.js";
 
 describe("SeededRandom", () => {
   it("produces the same sequence for the same numeric seed", () => {

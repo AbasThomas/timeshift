@@ -1,4 +1,4 @@
-import { VirtualClock } from "./virtual-clock";
+import { VirtualClock } from "./virtual-clock.js";
 
 export interface VirtualTimerHandle {
   promise: Promise<void>;

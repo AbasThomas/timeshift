@@ -1,1 +1,1 @@
-export * from "./seeded-random";
+export * from "./seeded-random.js";

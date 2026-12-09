@@ -1,8 +1,8 @@
-import { VirtualClock } from "../clock/virtual-clock";
+import { VirtualClock } from "../clock/virtual-clock.js";
 import type {
   SimulationConfig,
   SimulationStatus
-} from "../types";
+} from "../types/index.js";
 
 export class Simulation {
   readonly clock: VirtualClock;

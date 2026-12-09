@@ -4,7 +4,7 @@ import {
   FaultTimeoutError,
   InjectedFaultError,
   ServiceUnavailableError,
-} from "./index";
+} from "./index.js";
 
 describe("FaultInjector", () => {
   it("registers and retrieves fault rules", () => {

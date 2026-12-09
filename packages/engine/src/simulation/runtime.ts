@@ -1,9 +1,9 @@
-import { VirtualClock } from "../clock/virtual-clock";
-import { VirtualTimerService } from "../clock/virtual-timer";
+import { VirtualClock } from "../clock/virtual-clock.js";
+import { VirtualTimerService } from "../clock/virtual-timer.js";
 import { EventScheduler } from "@timeshift/scheduler";
 import { FaultInjector } from "@timeshift/fault-injection";
-import { SeededRandom } from "../random";
-import type { SimulationConfig, SimulationStatus } from "../types";
+import { SeededRandom } from "../random/index.js";
+import type { SimulationConfig, SimulationStatus } from "../types/index.js";
 
 export interface FaultExecutionOptions {
   random?: () => number;

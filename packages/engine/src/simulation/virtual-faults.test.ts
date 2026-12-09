@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SimulationRuntime } from "./runtime";
+import { SimulationRuntime } from "./runtime.js";
 
 describe("Virtual-time fault injection", () => {
   const start = new Date("2027-01-01T00:00:00.000Z");

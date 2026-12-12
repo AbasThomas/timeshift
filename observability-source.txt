@@ -1,0 +1,1087 @@
+import { VirtualClock } from "../clock/virtual-clock";
+import { VirtualTimerService } from "../clock/virtual-timer";
+import { EventScheduler } from "@timeshift/scheduler";
+import { FaultInjector } from "@timeshift/fault-injection";
+import { SeededRandom } from "../random";
+import type { SimulationConfig, SimulationStatus } from "../types";
+
+export interface FaultExecutionOptions {
+  random?: () => number;
+}
+
+export class SimulationRuntime {
+  readonly clock: VirtualClock;
+  readonly timers: VirtualTimerService;
+  readonly scheduler: EventScheduler;
+  readonly faults: FaultInjector;
+  readonly seed?: number | string;
+
+  private readonly seededRandom?: SeededRandom;
+  private readonly random: () => number;
+
+  private status: SimulationStatus = "idle";
+
+  constructor(config: SimulationConfig) {
+    this.clock = new VirtualClock(config.startTime);
+    this.timers = new VirtualTimerService(this.clock);
+
+    this.scheduler = new EventScheduler(
+      this.clock,
+      this.timers,
+    );
+
+    this.faults = new FaultInjector(this.timers);
+
+    this.seed = config.seed;
+
+    if (config.seed !== undefined) {
+      this.seededRandom = new SeededRandom(config.seed);
+      this.random = () => this.seededRandom!.next();
+    } else {
+      this.random = Math.random;
+    }
+  }
+
+  async start(): Promise<void> {
+    if (this.status !== "idle" && this.status !== "paused") {
+      throw new Error(
+        "Simulation cannot be started in its current state.",
+      );
+    }
+
+    this.status = "running";
+    await this.scheduler.runDueEvents();
+  }
+
+  async advanceBy(milliseconds: number): Promise<void> {
+    if (this.status !== "running") {
+      throw new Error("Simulation must be running to advance time.");
+    }
+
+    if (!Number.isFinite(milliseconds) || milliseconds < 0) {
+      throw new Error(
+        "Advance must be a non-negative finite number.",
+      );
+    }
+
+    const target = new Date(
+      this.clock.now().getTime() + milliseconds,
+    );
+
+    await this.scheduler.runUntil(target);
+  }
+
+  execute<T>(
+    operation: string,
+    handler: () => T | Promise<T>,
+    options: FaultExecutionOptions = {},
+  ): Promise<T> {
+    const execution = this.faults.execute(
+      operation,
+      handler,
+      {
+        ...options,
+        random: options.random ?? this.random,
+      },
+    );
+
+    return this.timers.runWithTimers(execution);
+  }
+
+  pause(): void {
+    if (this.status === "running") {
+      this.status = "paused";
+    }
+  }
+
+  stop(): void {
+    if (this.status === "completed") return;
+
+    this.status = "completed";
+  }
+
+  getStatus(): SimulationStatus {
+    return this.status;
+  }
+
+  getSeed(): number | string | undefined {
+    return this.seed;
+  }
+}
+export interface SimulationConfig {
+  startTime: Date;
+  speed?: number;
+  seed?: number | string;
+}
+
+export interface SimulationEvent {
+  id: string;
+  name: string;
+  scheduledAt: Date;
+  payload?: unknown;
+  recurrenceId?: string;
+  occurrence?: number;
+  sourceEventId?: string;
+}
+
+export type SimulationStatus =
+  | "idle"
+  | "running"
+  | "paused"
+  | "completed";
+export * from "./clock/virtual-clock";
+export * from "./clock/virtual-timer";
+export * from "./simulation/simulation";
+export * from "./simulation/runtime";
+export * from "./random";
+export * from "./types";
+import { VirtualClock } from "./virtual-clock";
+
+export interface VirtualTimerHandle {
+  promise: Promise<void>;
+  cancel(): void;
+}
+
+interface ScheduledTimer {
+  dueAt: number;
+  active: boolean;
+  resolve: () => void;
+}
+
+export class VirtualTimerService {
+  private timers: ScheduledTimer[] = [];
+  private waiters: Array<() => void> = [];
+  private driving = false;
+
+  constructor(private readonly clock: VirtualClock) {}
+
+  now(): number {
+    return this.clock.now().getTime();
+  }
+
+  schedule(milliseconds: number): VirtualTimerHandle {
+    if (!Number.isFinite(milliseconds) || milliseconds < 0) {
+      throw new Error("Timer duration must be a non-negative finite number.");
+    }
+
+    let resolveTimer!: () => void;
+
+    const promise = new Promise<void>((resolve) => {
+      resolveTimer = resolve;
+    });
+
+    const timer: ScheduledTimer = {
+      dueAt: this.now() + milliseconds,
+      active: true,
+      resolve: resolveTimer,
+    };
+
+    this.timers.push(timer);
+    this.sortTimers();
+    this.notifyWaiters();
+
+    return {
+      promise,
+      cancel: () => {
+        timer.active = false;
+        this.removeInactiveTimers();
+      },
+    };
+  }
+
+  async runWithTimers<T>(operation: Promise<T>): Promise<T> {
+    // Nested calls use the existing driver.
+    if (this.driving) {
+      return operation;
+    }
+
+    this.driving = true;
+
+    let settled = false;
+
+    operation.then(
+      () => {
+        settled = true;
+      },
+      () => {
+        settled = true;
+      },
+    );
+
+    try {
+      while (!settled) {
+        await Promise.race([
+          operation.then(
+            () => undefined,
+            () => undefined,
+          ),
+          this.waitForNextTimer(),
+        ]);
+
+        if (settled) break;
+
+        // Let pending promise continuations run before advancing time,
+        // so an operation that is about to settle is not beaten by a timer.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+        if (settled) break;
+
+        this.advanceToNextTimer();
+      }
+
+      return await operation;
+    } finally {
+      this.driving = false;
+    }
+  }
+
+  private waitForNextTimer(): Promise<void> {
+    this.removeInactiveTimers();
+
+    if (this.timers.length > 0) {
+      return Promise.resolve();
+    }
+
+    return new Promise<void>((resolve) => {
+      this.waiters.push(resolve);
+    });
+  }
+
+  private advanceToNextTimer(): void {
+    this.removeInactiveTimers();
+
+    const next = this.timers[0];
+
+    if (!next) return;
+
+    this.clock.advanceTo(new Date(next.dueAt));
+
+    const dueTimers = this.timers.filter(
+      (timer) => timer.active && timer.dueAt <= this.now(),
+    );
+
+    this.timers = this.timers.filter(
+      (timer) => timer.active && timer.dueAt > this.now(),
+    );
+
+    for (const timer of dueTimers) {
+      timer.active = false;
+      timer.resolve();
+    }
+  }
+
+  private sortTimers(): void {
+    this.timers.sort((a, b) => a.dueAt - b.dueAt);
+  }
+
+  private removeInactiveTimers(): void {
+    this.timers = this.timers.filter((timer) => timer.active);
+  }
+
+  private notifyWaiters(): void {
+    if (this.timers.length === 0) return;
+
+    const waiters = this.waiters;
+    this.waiters = [];
+
+    for (const resolve of waiters) {
+      resolve();
+    }
+  }
+}
+import type { VirtualClock, SimulationEvent } from "@timeshift/engine";
+
+export interface EventExecutionTimerDriver {
+  runWithTimers<T>(operation: Promise<T>): Promise<T>;
+}
+
+export type EventHandler = (
+  event: SimulationEvent,
+) => unknown | Promise<unknown>;
+
+export interface RecurringEventOptions {
+  intervalMs: number;
+  maxOccurrences?: number;
+  endsAt?: Date;
+}
+
+export type ExecutionStatus = "completed" | "failed";
+
+export interface EventExecutionRecord {
+  executionId: string;
+  eventId: string;
+  eventName: string;
+  scheduledAt: Date;
+  startedAt: Date;
+  finishedAt: Date;
+  status: ExecutionStatus;
+  // Real elapsed wall-clock time, not virtual simulation time.
+  wallDurationMs: number;
+  recurrenceId?: string;
+  occurrence?: number;
+  sourceEventId?: string;
+  result?: unknown;
+  error?: { name: string; message: string };
+}
+
+interface RecurrenceDefinition {
+  id: string;
+  template: SimulationEvent;
+  intervalMs: number;
+  maxOccurrences?: number;
+  endsAt?: Date;
+  nextOccurrence: number;
+}
+
+export class EventScheduler {
+  private events: SimulationEvent[] = [];
+  private handlers = new Map<string, EventHandler>();
+  private history: EventExecutionRecord[] = [];
+  private recurrences = new Map<string, RecurrenceDefinition>();
+  private reservedIds = new Set<string>();
+  private executionSequence = 0;
+  private recurrenceSequence = 0;
+  private running = false;
+
+  constructor(
+    private readonly clock: VirtualClock,
+    private readonly timerDriver?: EventExecutionTimerDriver,
+  ) {}
+
+  schedule(event: SimulationEvent): void {
+    this.validateEvent(event);
+    this.assertEventIdAvailable(event.id);
+
+    this.reservedIds.add(event.id);
+    this.events.push(this.cloneEvent(event));
+    this.sortEvents();
+  }
+
+  scheduleRecurring(
+    event: SimulationEvent,
+    options: RecurringEventOptions,
+  ): string {
+    this.validateEvent(event);
+    this.assertEventIdAvailable(event.id);
+
+    if (!Number.isFinite(options.intervalMs) || options.intervalMs <= 0) {
+      throw new Error("Recurring interval must be a positive finite number.");
+    }
+
+    if (
+      options.maxOccurrences !== undefined &&
+      (!Number.isInteger(options.maxOccurrences) ||
+        options.maxOccurrences < 1)
+    ) {
+      throw new Error("maxOccurrences must be a positive integer.");
+    }
+
+    if (
+      options.endsAt !== undefined &&
+      (!Number.isFinite(options.endsAt.getTime()) ||
+        options.endsAt.getTime() < event.scheduledAt.getTime())
+    ) {
+      throw new Error("endsAt must be a valid date on or after the first occurrence.");
+    }
+
+    const recurrenceId = `recurrence-${++this.recurrenceSequence}`;
+
+    this.reservedIds.add(event.id);
+
+    this.recurrences.set(recurrenceId, {
+      id: recurrenceId,
+      template: this.cloneEvent(event),
+      intervalMs: options.intervalMs,
+      maxOccurrences: options.maxOccurrences,
+      endsAt: options.endsAt ? new Date(options.endsAt) : undefined,
+      nextOccurrence: 1,
+    });
+
+    this.enqueueNextOccurrence(recurrenceId);
+
+    return recurrenceId;
+  }
+
+  cancelRecurring(recurrenceId: string): boolean {
+    const recurrence = this.recurrences.get(recurrenceId);
+
+    if (!recurrence) return false;
+
+    this.recurrences.delete(recurrenceId);
+    this.events = this.events.filter(
+      (event) => event.recurrenceId !== recurrenceId,
+    );
+
+    return true;
+  }
+
+  cancel(eventId: string): boolean {
+    const index = this.events.findIndex((event) => event.id === eventId);
+
+    if (index === -1) return false;
+
+    this.events.splice(index, 1);
+    return true;
+  }
+
+  on(eventName: string, handler: EventHandler): void {
+    if (!eventName) throw new Error("Event name is required.");
+
+    if (typeof handler !== "function") {
+      throw new Error("Event handler must be a function.");
+    }
+
+    this.handlers.set(eventName, handler);
+  }
+
+  async runUntil(target: Date): Promise<number> {
+    if (!Number.isFinite(target.getTime())) {
+      throw new Error("Target time must be a valid date.");
+    }
+
+    if (target.getTime() < this.clock.now().getTime()) {
+      throw new Error("Cannot run simulation backwards.");
+    }
+
+    if (this.running) {
+      throw new Error("Scheduler is already executing a simulation run.");
+    }
+
+    this.running = true;
+    let executed = 0;
+
+    try {
+      while (this.events.length > 0) {
+        const next = this.events[0];
+
+        if (next.scheduledAt.getTime() > target.getTime()) break;
+
+        this.events.shift();
+
+        if (next.scheduledAt.getTime() > this.clock.now().getTime()) {
+          this.clock.advanceTo(next.scheduledAt);
+        }
+
+        await this.executeEvent(next);
+        executed++;
+      }
+
+      if (target.getTime() > this.clock.now().getTime()) {
+        this.clock.advanceTo(target);
+      }
+
+      return executed;
+    } finally {
+      this.running = false;
+    }
+  }
+
+  async runDueEvents(): Promise<number> {
+    return this.runUntil(this.clock.now());
+  }
+
+  getPendingEvents(): SimulationEvent[] {
+    return this.events.map((event) => this.cloneEvent(event));
+  }
+
+  getExecutionHistory(): EventExecutionRecord[] {
+    return this.history.map((record) => ({
+      ...record,
+      scheduledAt: new Date(record.scheduledAt),
+      startedAt: new Date(record.startedAt),
+      finishedAt: new Date(record.finishedAt),
+      error: record.error ? { ...record.error } : undefined,
+    }));
+  }
+
+  clearExecutionHistory(): void {
+    this.history = [];
+  }
+
+  // Clears pending events and recurrence definitions.
+  // Execution history and lifetime ID reservations are intentionally preserved.
+  clear(): void {
+    this.events = [];
+    this.recurrences.clear();
+  }
+
+  private validateEvent(event: SimulationEvent): void {
+    if (!event.id || !event.name) {
+      throw new Error("Event ID and name are required.");
+    }
+
+    if (
+      !event.scheduledAt ||
+      !Number.isFinite(event.scheduledAt.getTime())
+    ) {
+      throw new Error("Event scheduledAt must be a valid date.");
+    }
+
+    const scheduledTime = event.scheduledAt.getTime();
+    const currentTime = this.clock.now().getTime();
+
+    if (scheduledTime < currentTime) {
+      throw new Error("Cannot schedule an event in the past.");
+    }
+
+    // During execution, dynamically scheduled events must move time forward.
+    if (this.running && scheduledTime <= currentTime) {
+      throw new Error("Events scheduled during execution must be in the future.");
+    }
+  }
+
+  private assertEventIdAvailable(id: string): void {
+    const conflicts = (existingId: string) =>
+      existingId === id ||
+      existingId.startsWith(`${id}::`) ||
+      id.startsWith(`${existingId}::`);
+
+    for (const reservedId of this.reservedIds) {
+      if (conflicts(reservedId)) {
+        throw new Error(`Event ID "${id}" is already reserved.`);
+      }
+    }
+  }
+
+  private enqueueNextOccurrence(recurrenceId: string): void {
+    const recurrence = this.recurrences.get(recurrenceId);
+
+    if (!recurrence) return;
+
+    const occurrence = recurrence.nextOccurrence;
+
+    if (
+      recurrence.maxOccurrences !== undefined &&
+      occurrence > recurrence.maxOccurrences
+    ) {
+      this.recurrences.delete(recurrenceId);
+      return;
+    }
+
+    const timestamp =
+      recurrence.template.scheduledAt.getTime() +
+      (occurrence - 1) * recurrence.intervalMs;
+
+    if (
+      recurrence.endsAt &&
+      timestamp > recurrence.endsAt.getTime()
+    ) {
+      this.recurrences.delete(recurrenceId);
+      return;
+    }
+
+    const event: SimulationEvent = {
+      ...this.cloneEvent(recurrence.template),
+      id: `${recurrence.template.id}::${occurrence}`,
+      scheduledAt: new Date(timestamp),
+      recurrenceId,
+      occurrence,
+      sourceEventId: recurrence.template.id,
+    };
+
+    this.reservedIds.add(event.id);
+    this.events.push(event);
+    recurrence.nextOccurrence++;
+
+    this.sortEvents();
+  }
+
+  private async executeEvent(event: SimulationEvent): Promise<void> {
+    const virtualStart = new Date(this.clock.now());
+    const wallStart = Date.now();
+
+    const record: EventExecutionRecord = {
+      executionId: `exec-${++this.executionSequence}`,
+      eventId: event.id,
+      eventName: event.name,
+      scheduledAt: new Date(event.scheduledAt),
+      startedAt: new Date(virtualStart),
+      finishedAt: new Date(virtualStart),
+      status: "completed",
+      wallDurationMs: 0,
+      recurrenceId: event.recurrenceId,
+      occurrence: event.occurrence,
+      sourceEventId: event.sourceEventId,
+    };
+
+    this.history.push(record);
+
+    try {
+      const handler = this.handlers.get(event.name);
+
+      if (!handler) {
+        throw new Error(`No handler registered for event "${event.name}".`);
+      }
+
+      const execution = Promise.resolve().then(() =>
+        handler(this.cloneEvent(event)),
+      );
+
+      record.result = this.timerDriver
+        ? await this.timerDriver.runWithTimers(execution)
+        : await execution;
+      record.status = "completed";
+    } catch (error) {
+      record.status = "failed";
+      record.error = {
+        name: error instanceof Error ? error.name : "Error",
+        message: error instanceof Error ? error.message : String(error),
+      };
+    } finally {
+      record.finishedAt = new Date(this.clock.now());
+      record.wallDurationMs = Date.now() - wallStart;
+
+      if (event.recurrenceId) {
+        this.enqueueNextOccurrence(event.recurrenceId);
+      }
+    }
+  }
+
+  private cloneEvent(event: SimulationEvent): SimulationEvent {
+    return {
+      ...event,
+      scheduledAt: new Date(event.scheduledAt),
+    };
+  }
+
+  private sortEvents(): void {
+    this.events.sort(
+      (a, b) =>
+        a.scheduledAt.getTime() - b.scheduledAt.getTime(),
+    );
+  }
+}
+export type FaultType = "latency" | "timeout" | "error" | "unavailable";
+
+export interface FaultRule {
+  id: string;
+  name: string;
+  type: FaultType;
+  enabled: boolean;
+  probability?: number;
+  latencyMs?: number;
+  errorMessage?: string;
+  target?: string;
+}
+
+export type FaultExecutionStatus =
+  | "success"
+  | "failed"
+  | "timed_out";
+
+export interface FaultExecutionRecord {
+  id: string;
+  operation: string;
+  status: FaultExecutionStatus;
+  faultId?: string;
+  startedAt: number;
+  finishedAt: number;
+  durationMs: number;
+  error?: string;
+}
+
+export interface FaultExecutionOptions {
+  random?: () => number;
+}
+
+export interface VirtualFaultTimer {
+  now(): number;
+  schedule(milliseconds: number): {
+    promise: Promise<void>;
+    cancel(): void;
+  };
+}
+
+export class InjectedFaultError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InjectedFaultError";
+  }
+}
+
+export class ServiceUnavailableError extends Error {
+  constructor(message = "Service is unavailable.") {
+    super(message);
+    this.name = "ServiceUnavailableError";
+  }
+}
+
+export class FaultTimeoutError extends Error {
+  constructor(message = "Operation timed out.") {
+    super(message);
+    this.name = "FaultTimeoutError";
+  }
+}
+
+export class FaultInjector {
+  private rules = new Map<string, FaultRule>();
+  private history: FaultExecutionRecord[] = [];
+  private executionCounter = 0;
+
+  constructor(
+    private readonly virtualTimer?: VirtualFaultTimer,
+  ) {}
+
+  addRule(rule: FaultRule): void {
+    if (!rule.id.trim()) {
+      throw new Error("Fault ID is required.");
+    }
+
+    if (this.rules.has(rule.id)) {
+      throw new Error(`Fault "${rule.id}" already exists.`);
+    }
+
+    const probability = rule.probability ?? 1;
+
+    if (
+      !Number.isFinite(probability) ||
+      probability < 0 ||
+      probability > 1
+    ) {
+      throw new Error("Probability must be between 0 and 1.");
+    }
+
+    if (
+      rule.latencyMs !== undefined &&
+      (!Number.isFinite(rule.latencyMs) || rule.latencyMs < 0)
+    ) {
+      throw new Error("Latency must be a non-negative finite number.");
+    }
+
+    if (rule.target !== undefined && !rule.target.trim()) {
+      throw new Error("Fault target cannot be empty.");
+    }
+
+    this.rules.set(rule.id, { ...rule });
+  }
+
+  removeRule(id: string): boolean {
+    return this.rules.delete(id);
+  }
+
+  getRules(): FaultRule[] {
+    return Array.from(this.rules.values()).map((rule) => ({ ...rule }));
+  }
+
+  getRule(id: string): FaultRule | undefined {
+    const rule = this.rules.get(id);
+    return rule ? { ...rule } : undefined;
+  }
+
+  shouldTrigger(
+    id: string,
+    random: () => number = Math.random,
+  ): boolean {
+    const rule = this.rules.get(id);
+
+    if (!rule || !rule.enabled) return false;
+
+    return random() < (rule.probability ?? 1);
+  }
+
+  private selectFault(
+    operation: string,
+    random: () => number,
+  ): FaultRule | undefined {
+    for (const rule of this.rules.values()) {
+      if (!rule.enabled) continue;
+
+      if (
+        rule.target !== undefined &&
+        rule.target !== "*" &&
+        rule.target !== operation
+      ) {
+        continue;
+      }
+
+      if (random() < (rule.probability ?? 1)) {
+        return rule;
+      }
+    }
+
+    return undefined;
+  }
+
+  async execute<T>(
+    operation: string,
+    handler: () => T | Promise<T>,
+    options: FaultExecutionOptions = {},
+  ): Promise<T> {
+    if (!operation.trim()) {
+      throw new Error("Operation name is required.");
+    }
+
+    const random = options.random ?? Math.random;
+    const fault = this.selectFault(operation, random);
+
+    const now = () =>
+      this.virtualTimer?.now() ?? Date.now();
+
+    const startedAt = now();
+    const executionId = `operation-${++this.executionCounter}`;
+
+    let status: FaultExecutionStatus = "success";
+    let result: T | undefined;
+    let failure: Error | undefined;
+
+    try {
+      if (!fault) {
+        result = await handler();
+      } else {
+        switch (fault.type) {
+          case "latency": {
+            await this.delay(fault.latencyMs ?? 1000);
+            result = await handler();
+            break;
+          }
+
+          case "timeout": {
+            result = await this.withTimeout(
+              handler,
+              fault.latencyMs ?? 1000,
+            );
+            break;
+          }
+
+          case "error": {
+            throw new InjectedFaultError(
+              fault.errorMessage ?? "An injected error occurred.",
+            );
+          }
+
+          case "unavailable": {
+            throw new ServiceUnavailableError(
+              fault.errorMessage ?? "Service is unavailable.",
+            );
+          }
+        }
+      }
+    } catch (error) {
+      failure =
+        error instanceof Error
+          ? error
+          : new Error(String(error));
+
+      status =
+        failure instanceof FaultTimeoutError
+          ? "timed_out"
+          : "failed";
+    } finally {
+      const finishedAt = now();
+
+      this.history.push({
+        id: executionId,
+        operation,
+        status,
+        faultId: fault?.id,
+        startedAt,
+        finishedAt,
+        durationMs: finishedAt - startedAt,
+        error: failure?.message,
+      });
+    }
+
+    if (failure) throw failure;
+
+    return result as T;
+  }
+
+  private async delay(milliseconds: number): Promise<void> {
+    if (this.virtualTimer) {
+      await this.virtualTimer.schedule(milliseconds).promise;
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, milliseconds);
+    });
+  }
+
+  private async withTimeout<T>(
+    handler: () => T | Promise<T>,
+    timeoutMs: number,
+  ): Promise<T> {
+    const operation = Promise.resolve().then(handler);
+
+    if (this.virtualTimer) {
+      const timer = this.virtualTimer.schedule(timeoutMs);
+
+      try {
+        return await Promise.race([
+          operation,
+          timer.promise.then(() => {
+            throw new FaultTimeoutError(
+              `Operation exceeded the ${timeoutMs}ms timeout.`,
+            );
+          }),
+        ]);
+      } finally {
+        timer.cancel();
+      }
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(
+          new FaultTimeoutError(
+            `Operation exceeded the ${timeoutMs}ms timeout.`,
+          ),
+        );
+      }, timeoutMs);
+    });
+
+    try {
+      return await Promise.race([operation, timeout]);
+    } finally {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+    }
+  }
+
+  getExecutionHistory(): FaultExecutionRecord[] {
+    return this.history.map((record) => ({ ...record }));
+  }
+
+  clearExecutionHistory(): void {
+    this.history = [];
+  }
+
+  clear(): void {
+    this.rules.clear();
+    this.history = [];
+  }
+}
+import { SimulationRuntime } from "@timeshift/engine";
+import type {
+  SimulationConfig,
+  SimulationEvent
+} from "@timeshift/engine";
+
+import type {
+  FaultExecutionRecord,
+  FaultRule,
+} from "@timeshift/fault-injection";
+import type {
+  EventExecutionRecord,
+  RecurringEventOptions
+} from "@timeshift/scheduler";
+
+export class TimeShift {
+  private runtime: SimulationRuntime;
+
+  constructor(config: SimulationConfig) {
+    this.runtime = new SimulationRuntime(config);
+  }
+
+  async start(): Promise<void> {
+    await this.runtime.start();
+  }
+
+  pause(): void {
+    this.runtime.pause();
+  }
+
+  async resume(): Promise<void> {
+    if (this.runtime.getStatus() !== "paused") {
+      throw new Error("Simulation is not paused.");
+    }
+
+    await this.runtime.start();
+  }
+
+  stop(): void {
+    this.runtime.stop();
+  }
+
+  now(): Date {
+    return this.runtime.clock.now();
+  }
+
+  async advanceBy(milliseconds: number): Promise<void> {
+    await this.runtime.advanceBy(milliseconds);
+  }
+
+  schedule(event: SimulationEvent): void {
+    this.runtime.scheduler.schedule(event);
+  }
+
+  scheduleRecurring(
+    event: SimulationEvent,
+    options: RecurringEventOptions
+  ): string {
+    return this.runtime.scheduler.scheduleRecurring(event, options);
+  }
+
+  cancelRecurring(recurrenceId: string): boolean {
+    return this.runtime.scheduler.cancelRecurring(recurrenceId);
+  }
+
+  cancel(eventId: string): boolean {
+    return this.runtime.scheduler.cancel(eventId);
+  }
+
+  on(
+    eventName: string,
+    handler: (event: SimulationEvent) => unknown
+  ): void {
+    this.runtime.scheduler.on(eventName, handler);
+  }
+
+  getPendingEvents(): SimulationEvent[] {
+    return this.runtime.scheduler.getPendingEvents();
+  }
+
+  getExecutionHistory(): EventExecutionRecord[] {
+    return this.runtime.scheduler.getExecutionHistory();
+  }
+
+  clearExecutionHistory(): void {
+    this.runtime.scheduler.clearExecutionHistory();
+  }
+
+  addFault(rule: FaultRule): void {
+    this.runtime.faults.addRule(rule);
+  }
+
+  removeFault(id: string): boolean {
+    return this.runtime.faults.removeRule(id);
+  }
+
+  getFaults(): FaultRule[] {
+    return this.runtime.faults.getRules();
+  }
+
+  execute<T>(
+    operation: string,
+    handler: () => T | Promise<T>,
+    options: { random?: () => number } = {},
+  ): Promise<T> {
+    return this.runtime.execute(operation, handler, options);
+  }
+
+  getSeed(): number | string | undefined {
+    return this.runtime.getSeed();
+  }
+
+  getFaultExecutionHistory(): FaultExecutionRecord[] {
+    return this.runtime.faults.getExecutionHistory();
+  }
+
+  clearFaultExecutionHistory(): void {
+    this.runtime.faults.clearExecutionHistory();
+  }
+
+  shouldTriggerFault(
+    id: string,
+    random?: () => number,
+  ): boolean {
+    return this.runtime.faults.shouldTrigger(id, random);
+  }
+
+  getStatus() {
+    return this.runtime.getStatus();
+  }
+}

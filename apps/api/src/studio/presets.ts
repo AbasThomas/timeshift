@@ -1,41 +1,9 @@
 import type { SimulationEvent, SimulationRuntime } from "@timeshift/engine";
-import type { FaultRule } from "@timeshift/fault-injection";
+import type { SimEventInput } from "./types.js";
 
-export interface EventInput {
-  id: string;
-  name: string;
-  scheduledAt: string;
-  payload?: unknown;
-}
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface RecurringInput {
-  id: string;
-  name: string;
-  scheduledAt: string;
-  intervalMs: number;
-  maxOccurrences?: number;
-  endsAt?: string;
-}
-
-export interface CreateSimulationInput {
-  name?: string;
-  startTime?: string;
-  seed?: number | string;
-  scenario?: string;
-  events?: EventInput[];
-  recurring?: RecurringInput[];
-  faults?: FaultRule[];
-  failEvents?: string[];
-}
-
-export interface AdvanceInput {
-  milliseconds?: number;
-  days?: number;
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function toEvent(input: EventInput): SimulationEvent {
+export function toEvent(input: SimEventInput): SimulationEvent {
   return {
     id: input.id,
     name: input.name,
@@ -44,12 +12,19 @@ function toEvent(input: EventInput): SimulationEvent {
   };
 }
 
-function toRecurring(input: RecurringInput): SimulationEvent {
-  return {
-    id: input.id,
-    name: input.name,
-    scheduledAt: new Date(input.scheduledAt),
-  };
+export function applyEvent(
+  runtime: SimulationRuntime,
+  input: SimEventInput,
+): void {
+  if (input.intervalMs !== undefined) {
+    runtime.scheduler.scheduleRecurring(toEvent(input), {
+      intervalMs: input.intervalMs,
+      maxOccurrences: input.maxOccurrences,
+      endsAt: input.endsAt ? new Date(input.endsAt) : undefined,
+    });
+  } else {
+    runtime.scheduler.schedule(toEvent(input));
+  }
 }
 
 /**
@@ -92,35 +67,50 @@ export function registerHandlers(
   }
 }
 
-export function subscriptionScenarioEvents(
-  start: Date,
-): { events: EventInput[]; recurring: RecurringInput[] } {
-  const at = (days: number) => new Date(start.getTime() + days * DAY_MS);
+export function subscriptionScenarioEvents(start: Date): {
+  events: SimEventInput[];
+  faults: never[];
+} {
+  const at = (days: number) =>
+    new Date(start.getTime() + days * DAY_MS).toISOString();
 
   return {
     events: [
-      { id: "trial-1", name: "trial.expired", scheduledAt: at(3).toISOString() },
-      { id: "payment-1", name: "payment.failed", scheduledAt: at(5).toISOString() },
-      { id: "retry-1", name: "payment.retry", scheduledAt: at(6).toISOString() },
-      { id: "suspend-1", name: "account.suspended", scheduledAt: at(7).toISOString() },
-    ],
-    recurring: [
+      {
+        id: "trial-1",
+        name: "trial.expired",
+        scheduledAt: at(3),
+      },
+      {
+        id: "payment-1",
+        name: "payment.failed",
+        scheduledAt: at(5),
+      },
+      {
+        id: "retry-1",
+        name: "payment.retry",
+        scheduledAt: at(6),
+      },
+      {
+        id: "suspend-1",
+        name: "account.suspended",
+        scheduledAt: at(7),
+      },
       {
         id: "billing-cycle",
         name: "subscription.charge",
-        scheduledAt: at(14).toISOString(),
+        scheduledAt: at(14),
         intervalMs: 30 * DAY_MS,
         maxOccurrences: 2,
       },
       {
         id: "renewal-reminders",
         name: "subscription.reminder",
-        scheduledAt: at(25).toISOString(),
+        scheduledAt: at(25),
         intervalMs: 7 * DAY_MS,
         maxOccurrences: 3,
       },
     ],
+    faults: [],
   };
 }
-
-export { toEvent, toRecurring, DAY_MS };

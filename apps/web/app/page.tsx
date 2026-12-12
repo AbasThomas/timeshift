@@ -244,14 +244,6 @@ export default function LandingPage() {
           {/* ============ HERO ============ */}
           <section className="relative flex flex-col items-center overflow-hidden px-6 pb-10 pt-32">
             <div className="relative z-20 mx-auto mb-14 max-w-5xl text-center">
-              <div className="animate-fade-in mb-8 inline-flex items-center gap-2 rounded-full border border-purple-500/20 bg-purple-500/10 px-3 py-1 text-[11px] font-medium text-purple-200 shadow-[0_0_20px_rgba(168,85,247,0.15)]">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-purple-500" />
-                </span>
-                Virtual time &amp; fault simulation for developers
-              </div>
-
               <h1 className="animate-fade-in mb-8 font-serif text-5xl font-medium leading-[0.95] tracking-tight text-white md:text-8xl" style={{ animationDelay: "80ms" }}>
                 Test tomorrow.
                 <br />

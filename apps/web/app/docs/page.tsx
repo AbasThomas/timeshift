@@ -7,7 +7,7 @@ export default function DocsIndexPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <MarketingNav />
-      <main className="flex-1 bg-zinc-950">
+      <main className="flex-1 bg-[#020204]">
         <DocsShell>
           <h1 className="text-3xl font-black tracking-tight text-zinc-50">
             Documentation
@@ -30,7 +30,7 @@ export default function DocsIndexPage() {
                       <Link
                         key={d.slug}
                         href={`/docs/${d.slug}`}
-                        className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 transition-colors hover:border-cyan-500/40"
+                        className="rounded-xl border border-white/10 bg-[#0a0a0c]/60 p-4 transition-colors hover:border-purple-500/40"
                       >
                         <h3 className="font-medium text-zinc-100">
                           {d.title}

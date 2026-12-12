@@ -116,14 +116,14 @@ export default function ProjectDetailPage() {
         }
       />
 
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-zinc-800">
+      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10">
         {tabs.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm capitalize transition-colors ${
               tab === t
-                ? "border-cyan-400 text-cyan-300"
+                ? "border-purple-400 text-purple-300"
                 : "border-transparent text-zinc-500 hover:text-zinc-200"
             }`}
           >
@@ -154,7 +154,7 @@ export default function ProjectDetailPage() {
                 ],
                 ["Running", runs.filter((r) => r.status === "running").length],
               ].map(([label, v]) => (
-                <div key={label as string} className="rounded-lg bg-zinc-800/50 p-3">
+                <div key={label as string} className="rounded-lg bg-white/5 p-3">
                   <p className="text-xl font-bold text-zinc-50">{v}</p>
                   <p className="text-xs text-zinc-500">{label}</p>
                 </div>
@@ -168,7 +168,7 @@ export default function ProjectDetailPage() {
               </h3>
               <Link
                 href="/app/runs"
-                className="text-sm text-cyan-400"
+                className="text-sm text-purple-400"
               >
                 All runs →
               </Link>
@@ -186,7 +186,7 @@ export default function ProjectDetailPage() {
                     <li key={r.id}>
                       <Link
                         href={`/app/runs/${r.id}`}
-                        className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-zinc-800/50"
+                        className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-white/5"
                       >
                         <span className="text-sm text-zinc-200">
                           {r.simulationName}
@@ -222,7 +222,7 @@ export default function ProjectDetailPage() {
             Install the SDK in your application and initialize TimeShift
             with your project context.
           </p>
-          <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
+          <div className="mt-4 rounded-xl border border-white/10 bg-[#020204] p-4">
             <pre className="overflow-x-auto text-sm text-zinc-200">
 {`npm install @timeshift/sdk
 
@@ -239,13 +239,13 @@ await sim.advanceBy(30 * 24 * 60 * 60 * 1000);`}
             </pre>
           </div>
           <div className="mt-4 flex gap-3">
-            <Link href="/docs/sdk" className="text-sm text-cyan-400">
+            <Link href="/docs/sdk" className="text-sm text-purple-400">
               SDK reference →
             </Link>
-            <Link href="/docs/cli" className="text-sm text-cyan-400">
+            <Link href="/docs/cli" className="text-sm text-purple-400">
               CLI reference →
             </Link>
-            <Link href="/docs/api" className="text-sm text-cyan-400">
+            <Link href="/docs/api" className="text-sm text-purple-400">
               REST API →
             </Link>
           </div>
@@ -308,7 +308,7 @@ await sim.advanceBy(30 * 24 * 60 * 60 * 1000);`}
               </Button>
             </div>
           </div>
-          <div className="mt-8 border-t border-zinc-800 pt-6">
+          <div className="mt-8 border-t border-white/10 pt-6">
             <h4 className="text-sm font-semibold text-red-400">
               Danger zone
             </h4>
@@ -349,7 +349,7 @@ function SimList({ sims, projectId }: { sims: Simulation[]; projectId: string })
         <Link
           key={s.id}
           href={`/app/simulations/${s.id}`}
-          className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-cyan-500/40"
+          className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0c]/60 px-4 py-3 hover:border-purple-500/40"
         >
           <div>
             <p className="font-medium text-zinc-100">{s.name}</p>
@@ -379,7 +379,7 @@ function RunList({ runs }: { runs: RunSummary[] }) {
         <Link
           key={r.id}
           href={`/app/runs/${r.id}`}
-          className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-cyan-500/40"
+          className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0c]/60 px-4 py-3 hover:border-purple-500/40"
         >
           <div>
             <p className="font-medium text-zinc-100">{r.simulationName}</p>
@@ -409,7 +409,7 @@ function TraceList({ traces }: { traces: TraceSummary[] }) {
         <Link
           key={t.id}
           href={`/app/traces/${t.id}`}
-          className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-cyan-500/40"
+          className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0c]/60 px-4 py-3 hover:border-purple-500/40"
         >
           <div>
             <p className="font-medium text-zinc-100">{t.name}</p>

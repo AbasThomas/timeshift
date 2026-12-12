@@ -3,16 +3,29 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import {
+  Activity01Icon,
+  BookOpen01Icon,
+  Clock01Icon,
+  FolderGitIcon,
+  LayersIcon,
+  LogoutIcon,
+  PlayIcon,
+  Settings01Icon,
+  TimelineIcon,
+  UserIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useAuth } from "../lib/auth";
 import { post } from "../lib/api";
 
 const navItems = [
-  { href: "/app", label: "Overview", icon: "◈" },
-  { href: "/app/projects", label: "Projects", icon: "▣" },
-  { href: "/app/simulations", label: "Simulations", icon: "◷" },
-  { href: "/app/runs", label: "Runs", icon: "▶" },
-  { href: "/app/traces", label: "Traces", icon: "≣" },
-  { href: "/docs", label: "Documentation", icon: "?", external: true },
+  { href: "/app", label: "Overview", icon: Activity01Icon },
+  { href: "/app/projects", label: "Projects", icon: FolderGitIcon },
+  { href: "/app/simulations", label: "Simulations", icon: Clock01Icon },
+  { href: "/app/runs", label: "Runs", icon: PlayIcon },
+  { href: "/app/traces", label: "Traces", icon: TimelineIcon },
+  { href: "/docs", label: "Documentation", icon: BookOpen01Icon, external: true },
 ];
 
 const workspaceItems = [
@@ -51,8 +64,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+      <div className="flex min-h-screen items-center justify-center bg-[#020204]">
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-purple-400 border-t-transparent" />
       </div>
     );
   }
@@ -60,16 +73,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebar = (
     <div className="flex h-full flex-col">
       {/* logo + collapse */}
-      <div className="flex h-16 items-center justify-between border-b border-zinc-800/60 px-4">
-        <Link href="/app" className="flex items-center gap-2 font-bold text-zinc-50">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-400 text-sm font-black text-zinc-950">
-            T
+      <div className="flex h-16 items-center justify-between border-b border-white/5 px-4">
+        <Link href="/app" className="flex items-center gap-2.5 font-semibold tracking-tight text-white">
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-purple-500/30 bg-gradient-to-br from-purple-500/20 to-purple-900/20 shadow-[0_0_15px_rgba(168,85,247,0.15)]">
+            <HugeiconsIcon icon={LayersIcon} size={15} className="text-purple-400" />
           </span>
           {!collapsed && "TimeShift"}
         </Link>
         <button
           onClick={() => setCollapsed((v) => !v)}
-          className="hidden rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 lg:block"
+          className="hidden rounded-md p-1 text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200 lg:block"
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {collapsed ? "»" : "«"}
@@ -77,13 +90,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* workspace selector */}
-      <div className="border-b border-zinc-800/60 p-3">
+      <div className="border-b border-white/5 p-3">
         <div className="relative" ref={wsRef}>
           <button
             onClick={() => setWsOpen((v) => !v)}
-            className="flex w-full items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-left text-sm text-zinc-200 hover:border-zinc-700"
+            className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-[#0a0a0c] px-3 py-2 text-left text-sm text-zinc-200 transition-colors hover:border-white/20"
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-cyan-500/15 text-xs font-bold text-cyan-300">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-purple-500/15 text-xs font-bold text-purple-300">
               {(workspace?.name ?? "?").slice(0, 1).toUpperCase()}
             </span>
             {!collapsed && (
@@ -96,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </button>
           {wsOpen && !collapsed && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl border border-zinc-700 bg-zinc-900 py-1 shadow-2xl">
+            <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl border border-white/10 bg-[#0a0a0c] py-1 shadow-2xl">
               {workspaces.map((ws) => (
                 <button
                   key={ws.id}
@@ -104,20 +117,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     setWorkspace(ws);
                     setWsOpen(false);
                   }}
-                  className={`block w-full px-3 py-2 text-left text-sm hover:bg-zinc-800 ${
+                  className={`block w-full px-3 py-2 text-left text-sm transition-colors hover:bg-white/5 ${
                     ws.id === workspace?.id
-                      ? "text-cyan-300"
+                      ? "text-purple-300"
                       : "text-zinc-300"
                   }`}
                 >
                   {ws.name}
                 </button>
               ))}
-              <div className="my-1 border-t border-zinc-800" />
+              <div className="my-1 border-t border-white/5" />
               <Link
                 href="/app/settings/workspace"
                 onClick={() => setWsOpen(false)}
-                className="block px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                className="block px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-200"
               >
                 + Create workspace
               </Link>
@@ -140,11 +153,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileOpen(false)}
               className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
                 active
-                  ? "bg-cyan-400/10 font-medium text-cyan-300"
-                  : "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100"
+                  ? "border border-white/5 bg-white/5 font-medium text-purple-300"
+                  : "text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
               }`}
             >
-              <span className="w-4 text-center">{item.icon}</span>
+              <HugeiconsIcon
+                icon={item.icon}
+                size={15}
+                className={active ? "text-purple-400" : "text-zinc-500"}
+              />
               {!collapsed && item.label}
             </Link>
           );
@@ -161,7 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`block rounded-lg px-3 py-1.5 text-sm transition-colors ${
                   pathname === item.href
-                    ? "text-cyan-300"
+                    ? "text-purple-300"
                     : "text-zinc-500 hover:text-zinc-200"
                 }`}
               >
@@ -173,19 +190,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       {/* bottom: usage + profile */}
-      <div className="border-t border-zinc-800/60 p-3">
+      <div className="border-t border-white/5 p-3">
         {!collapsed && (
           <Link
             href="/app/settings/usage"
-            className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100"
+            className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100"
           >
-            <span>◔</span> Usage
+            <HugeiconsIcon icon={Activity01Icon} size={15} /> Usage
           </Link>
         )}
         <div className="relative" ref={userRef}>
           <button
             onClick={() => setUserOpen((v) => !v)}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800/60"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
           >
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-700 text-xs font-bold text-zinc-200">
               {user.name.slice(0, 1).toUpperCase()}
@@ -200,8 +217,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </button>
           {userOpen && (
-            <div className="absolute bottom-full left-0 right-0 z-30 mb-1 rounded-xl border border-zinc-700 bg-zinc-900 py-1 shadow-2xl">
-              <div className="border-b border-zinc-800 px-3 py-2">
+            <div className="absolute bottom-full left-0 right-0 z-30 mb-1 rounded-xl border border-white/10 bg-[#0a0a0c] py-1 shadow-2xl">
+              <div className="border-b border-white/5 px-3 py-2">
                 <p className="truncate text-sm font-medium text-zinc-100">
                   {user.name}
                 </p>
@@ -212,25 +229,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/app/settings/profile"
                 onClick={() => setUserOpen(false)}
-                className="block px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+                className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
               >
-                Profile settings
+                <HugeiconsIcon icon={UserIcon} size={14} /> Profile settings
+              </Link>
+              <Link
+                href="/app/settings/preferences"
+                onClick={() => setUserOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
+              >
+                <HugeiconsIcon icon={Settings01Icon} size={14} /> Preferences
               </Link>
               <Link
                 href="/help"
                 onClick={() => setUserOpen(false)}
-                className="block px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+                className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
               >
-                Help & support
+                <HugeiconsIcon icon={BookOpen01Icon} size={14} /> Help &amp; support
               </Link>
               <button
                 onClick={() => {
                   logout();
                   router.push("/");
                 }}
-                className="block w-full px-3 py-2 text-left text-sm text-red-400 hover:bg-zinc-800"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-400 transition-colors hover:bg-white/5"
               >
-                Sign out
+                <HugeiconsIcon icon={LogoutIcon} size={14} /> Sign out
               </button>
             </div>
           )}
@@ -240,10 +264,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-zinc-950">
+    <div className="flex min-h-screen bg-[#020204]">
       {/* desktop sidebar */}
       <aside
-        className={`hidden border-r border-zinc-800/60 bg-zinc-950 transition-all lg:block ${
+        className={`hidden border-r border-white/5 bg-[#020204] transition-all lg:block ${
           collapsed ? "w-16" : "w-60"
         }`}
       >
@@ -257,7 +281,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="absolute inset-0 bg-black/60"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="absolute left-0 top-0 h-full w-64 border-r border-zinc-800 bg-zinc-950">
+          <aside className="absolute left-0 top-0 h-full w-64 border-r border-white/5 bg-[#020204]">
             {sidebar}
           </aside>
         </div>
@@ -265,14 +289,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* mobile top bar */}
-        <div className="flex h-14 items-center gap-3 border-b border-zinc-800/60 px-4 lg:hidden">
+        <div className="flex h-14 items-center gap-3 border-b border-white/5 px-4 lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
-            className="rounded-md p-1 text-zinc-400 hover:bg-zinc-800"
+            className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-white/5"
           >
             ☰
           </button>
-          <span className="font-bold text-zinc-50">TimeShift</span>
+          <span className="font-bold text-white">TimeShift</span>
           <span className="ml-auto text-sm text-zinc-500">
             {workspace?.name}
           </span>

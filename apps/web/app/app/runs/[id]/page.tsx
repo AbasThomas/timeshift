@@ -220,7 +220,7 @@ export default function RunDetailPage() {
               key={d}
               onClick={() => act("advance", { days: d })}
               disabled={busy}
-              className="rounded-md border border-zinc-700 px-2.5 py-1 text-xs text-zinc-400 hover:bg-zinc-800 disabled:opacity-50"
+              className="rounded-md border border-white/15 px-2.5 py-1 text-xs text-zinc-400 hover:bg-white/5 disabled:opacity-50"
             >
               +{d}d
             </button>
@@ -233,7 +233,7 @@ export default function RunDetailPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         {/* execution log */}
         <Card className="lg:col-span-3">
-          <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <h3 className="font-semibold text-zinc-100">
               Execution timeline
             </h3>
@@ -242,7 +242,7 @@ export default function RunDetailPage() {
                 type="checkbox"
                 checked={autoScroll}
                 onChange={(e) => setAutoScroll(e.target.checked)}
-                className="accent-cyan-400"
+                className="accent-purple-400"
               />
               Auto-scroll
             </label>
@@ -257,7 +257,7 @@ export default function RunDetailPage() {
                 scheduled events.
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-800/50">
+              <ul className="divide-y divide-white/10">
                 {sorted.map((e) => (
                   <li key={e.id} className="px-4 py-3">
                     <div className="flex items-center justify-between gap-3">
@@ -294,7 +294,7 @@ export default function RunDetailPage() {
                         <summary className="cursor-pointer text-xs text-zinc-500 hover:text-zinc-300">
                           Result
                         </summary>
-                        <pre className="mt-1 overflow-x-auto rounded-md bg-zinc-900 p-2 text-xs text-zinc-400">
+                        <pre className="mt-1 overflow-x-auto rounded-md bg-[#0a0a0c] p-2 text-xs text-zinc-400">
                           {JSON.stringify(e.result, null, 2)}
                         </pre>
                       </details>
@@ -305,7 +305,7 @@ export default function RunDetailPage() {
             )}
           </div>
           {pending.length > 0 && (
-            <div className="border-t border-zinc-800 px-4 py-3">
+            <div className="border-t border-white/10 px-4 py-3">
               <p className="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">
                 Pending ({pending.length})
               </p>
@@ -336,7 +336,7 @@ export default function RunDetailPage() {
         {/* fault activity + stats */}
         <div className="space-y-6 lg:col-span-2">
           <Card>
-            <div className="border-b border-zinc-800 px-4 py-3">
+            <div className="border-b border-white/10 px-4 py-3">
               <h3 className="font-semibold text-zinc-100">
                 Fault activity ({faults.length})
               </h3>
@@ -347,7 +347,7 @@ export default function RunDetailPage() {
                   No fault executions yet.
                 </p>
               ) : (
-                <ul className="divide-y divide-zinc-800/50">
+                <ul className="divide-y divide-white/10">
                   {faults.slice(-15).reverse().map((f) => (
                     <li key={f.id} className="px-4 py-2.5">
                       <div className="flex items-center justify-between">

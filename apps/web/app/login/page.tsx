@@ -36,12 +36,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#020204] px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex justify-center">
           <Logo />
         </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8">
+        <div className="rounded-2xl border border-white/10 bg-[#0a0a0c]/60 p-8">
           <h1 className="text-xl font-bold text-zinc-50">Sign in</h1>
           <p className="mt-1 text-sm text-zinc-500">
             Welcome back to TimeShift.
@@ -82,7 +82,7 @@ export default function LoginPage() {
             <div className="flex justify-end">
               <Link
                 href="/forgot-password"
-                className="text-sm text-cyan-400 hover:text-cyan-300"
+                className="text-sm text-purple-400 hover:text-purple-300"
               >
                 Forgot password?
               </Link>
@@ -93,9 +93,9 @@ export default function LoginPage() {
           </form>
 
           <div className="my-5 flex items-center gap-3 text-xs text-zinc-600">
-            <div className="h-px flex-1 bg-zinc-800" />
+            <div className="h-px flex-1 bg-white/5" />
             or
-            <div className="h-px flex-1 bg-zinc-800" />
+            <div className="h-px flex-1 bg-white/5" />
           </div>
 
           <Button
@@ -125,7 +125,7 @@ export default function LoginPage() {
           No account?{" "}
           <Link
             href="/signup"
-            className="text-cyan-400 hover:text-cyan-300"
+            className="text-purple-400 hover:text-purple-300"
           >
             Create one
           </Link>

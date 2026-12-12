@@ -125,10 +125,10 @@ export default function UsagePage() {
                 </p>
               </div>
               {pct !== null && (
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/5">
                   <div
                     className={`h-full rounded-full ${
-                      pct > 90 ? "bg-red-400" : "bg-cyan-400"
+                      pct > 90 ? "bg-red-400" : "bg-purple-400"
                     }`}
                     style={{ width: `${pct}%` }}
                   />

@@ -81,8 +81,8 @@ export default function IntegrationsPage() {
               {i.desc}
             </p>
             {i.install && (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2">
-                <code className="flex-1 overflow-x-auto font-mono text-xs text-cyan-300">
+              <div className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 bg-[#020204] px-3 py-2">
+                <code className="flex-1 overflow-x-auto font-mono text-xs text-purple-300">
                   {i.install}
                 </code>
                 <CopyButton text={i.install} />
@@ -91,7 +91,7 @@ export default function IntegrationsPage() {
             <div className="mt-4 flex gap-3">
               <Link
                 href={i.docs}
-                className="text-sm text-cyan-400 hover:text-cyan-300"
+                className="text-sm text-purple-400 hover:text-purple-300"
               >
                 Setup guide →
               </Link>

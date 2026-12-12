@@ -103,7 +103,7 @@ export default function WorkspaceSettingsPage() {
             {workspaces.map((ws) => (
               <li
                 key={ws.id}
-                className="flex items-center justify-between rounded-lg border border-zinc-800 px-4 py-2.5"
+                className="flex items-center justify-between rounded-lg border border-white/10 px-4 py-2.5"
               >
                 <div>
                   <p className="text-sm text-zinc-200">{ws.name}</p>
@@ -112,11 +112,11 @@ export default function WorkspaceSettingsPage() {
                   </p>
                 </div>
                 {ws.id === workspace?.id ? (
-                  <span className="text-xs text-cyan-400">current</span>
+                  <span className="text-xs text-purple-400">current</span>
                 ) : (
                   <button
                     onClick={() => setWorkspace(ws)}
-                    className="text-xs text-cyan-400 hover:text-cyan-300"
+                    className="text-xs text-purple-400 hover:text-purple-300"
                   >
                     Switch
                   </button>
@@ -143,7 +143,7 @@ export default function WorkspaceSettingsPage() {
             Team invitations are not yet available. Your workspace
             currently has one member:
           </p>
-          <div className="mt-3 flex items-center gap-3 rounded-lg border border-zinc-800 px-4 py-2.5">
+          <div className="mt-3 flex items-center gap-3 rounded-lg border border-white/10 px-4 py-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-700 text-sm font-bold text-zinc-200">
               {user?.name.slice(0, 1).toUpperCase()}
             </span>

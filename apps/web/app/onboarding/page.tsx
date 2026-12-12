@@ -98,8 +98,8 @@ export default function OnboardingPage() {
   const back = () => setStep((s) => Math.max(s - 1, 0));
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-950">
-      <header className="border-b border-zinc-800/60 px-6 py-4">
+    <div className="flex min-h-screen flex-col bg-[#020204]">
+      <header className="border-b border-white/10 px-6 py-4">
         <Logo />
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-12">
@@ -110,7 +110,7 @@ export default function OnboardingPage() {
               <div
                 key={s}
                 className={`h-1 flex-1 rounded-full ${
-                  i <= step ? "bg-cyan-400" : "bg-zinc-800"
+                  i <= step ? "bg-purple-400" : "bg-white/5"
                 }`}
               />
             ))}
@@ -119,7 +119,7 @@ export default function OnboardingPage() {
             Step {step + 1} of {steps.length} — {steps[step]}
           </p>
 
-          <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8">
+          <div className="mt-4 rounded-2xl border border-white/10 bg-[#0a0a0c]/60 p-8">
             {step === 0 && (
               <>
                 <h1 className="text-2xl font-bold text-zinc-50">
@@ -213,8 +213,8 @@ export default function OnboardingPage() {
                       onClick={() => setEnv(e)}
                       className={`rounded-lg border px-3 py-3 text-sm transition-colors ${
                         env === e
-                          ? "border-cyan-400 bg-cyan-400/10 text-cyan-200"
-                          : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-600"
+                          ? "border-purple-400 bg-purple-400/10 text-purple-200"
+                          : "border-white/15 bg-[#0a0a0c] text-zinc-300 hover:border-zinc-600"
                       }`}
                     >
                       {e}
@@ -301,9 +301,9 @@ export default function OnboardingPage() {
                   For {env}, install the TimeShift SDK. You can also skip
                   this — the Studio works without it.
                 </p>
-                <div className="mt-6 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
+                <div className="mt-6 rounded-xl border border-white/10 bg-[#020204] p-4">
                   <div className="flex items-center justify-between">
-                    <code className="text-sm text-cyan-300">
+                    <code className="text-sm text-purple-300">
                       {installCommands[env] ?? installCommands.Other}
                     </code>
                     <CopyBtn
@@ -314,13 +314,13 @@ export default function OnboardingPage() {
                 <div className="mt-4 space-y-2 text-sm">
                   <a
                     href="/docs/getting-started"
-                    className="block text-cyan-400 hover:text-cyan-300"
+                    className="block text-purple-400 hover:text-purple-300"
                   >
                     View quickstart →
                   </a>
                   <a
                     href="/docs/installation"
-                    className="block text-cyan-400 hover:text-cyan-300"
+                    className="block text-purple-400 hover:text-purple-300"
                   >
                     Full installation docs →
                   </a>
@@ -357,7 +357,7 @@ function CopyBtn({ text }: { text: string }) {
         setOk(true);
         setTimeout(() => setOk(false), 1200);
       }}
-      className="rounded-md border border-zinc-700 px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+      className="rounded-md border border-white/15 px-2 py-1 text-xs text-zinc-300 hover:bg-white/5"
     >
       {ok ? "Copied" : "Copy"}
     </button>

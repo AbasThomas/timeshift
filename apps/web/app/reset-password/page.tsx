@@ -42,7 +42,7 @@ function ResetForm() {
   };
 
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8">
+    <div className="rounded-2xl border border-white/10 bg-[#0a0a0c]/60 p-8">
       <h1 className="text-xl font-bold text-zinc-50">
         Choose a new password
       </h1>
@@ -95,7 +95,7 @@ function ResetForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#020204] px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex justify-center">
           <Logo />
@@ -106,7 +106,7 @@ export default function ResetPasswordPage() {
         <p className="mt-6 text-center text-sm text-zinc-500">
           <Link
             href="/login"
-            className="text-cyan-400 hover:text-cyan-300"
+            className="text-purple-400 hover:text-purple-300"
           >
             ← Back to sign in
           </Link>

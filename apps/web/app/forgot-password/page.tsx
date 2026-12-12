@@ -32,12 +32,12 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#020204] px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex justify-center">
           <Logo />
         </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8">
+        <div className="rounded-2xl border border-white/10 bg-[#0a0a0c]/60 p-8">
           <h1 className="text-xl font-bold text-zinc-50">
             Reset your password
           </h1>
@@ -48,12 +48,12 @@ export default function ForgotPasswordPage() {
                 its way.
               </p>
               {devToken && (
-                <div className="rounded-lg border border-zinc-700 bg-zinc-800/60 p-3 text-xs">
+                <div className="rounded-lg border border-white/15 bg-white/5 p-3 text-xs">
                   <p className="text-zinc-400">
                     Dev mode — no email is sent. Use this reset token:{" "}
                     <Link
                       href={`/reset-password?token=${devToken}`}
-                      className="break-all text-cyan-400"
+                      className="break-all text-purple-400"
                     >
                       open reset page
                     </Link>
@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
               )}
               <Link
                 href="/login"
-                className="block text-center text-sm text-cyan-400 hover:text-cyan-300"
+                className="block text-center text-sm text-purple-400 hover:text-purple-300"
               >
                 Back to sign in
               </Link>
@@ -90,7 +90,7 @@ export default function ForgotPasswordPage() {
               <p className="mt-6 text-center text-sm text-zinc-500">
                 <Link
                   href="/login"
-                  className="text-cyan-400 hover:text-cyan-300"
+                  className="text-purple-400 hover:text-purple-300"
                 >
                   ← Back to sign in
                 </Link>

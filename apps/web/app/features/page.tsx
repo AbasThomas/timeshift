@@ -20,16 +20,16 @@ export default function FeaturesPage() {
               <Link
                 key={f.slug}
                 href={`/features/${f.slug}`}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 transition-colors hover:border-cyan-500/40"
+                className="rounded-xl border border-white/10 bg-[#0a0a0c]/60 p-6 transition-colors hover:border-purple-500/40"
               >
                 <h2 className="text-lg font-semibold text-zinc-100">
                   {f.title}
                 </h2>
-                <p className="mt-1 text-sm text-cyan-400/90">
+                <p className="mt-1 text-sm text-purple-400/90">
                   {f.tagline}
                 </p>
                 <p className="mt-3 text-sm text-zinc-400">{f.what}</p>
-                <span className="mt-4 inline-block text-sm text-cyan-400">
+                <span className="mt-4 inline-block text-sm text-purple-400">
                   Learn more →
                 </span>
               </Link>

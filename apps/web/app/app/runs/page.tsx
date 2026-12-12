@@ -80,17 +80,17 @@ function RunsInner() {
           description="Run a simulation to see executions here. Each run preserves its own history."
           action={
             <Link href="/app/simulations">
-              <button className="rounded-lg bg-cyan-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-cyan-300">
+              <button className="rounded-lg bg-purple-400 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-purple-300">
                 Go to simulations
               </button>
             </Link>
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-800">
+        <div className="overflow-x-auto rounded-xl border border-white/10">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-zinc-800 bg-zinc-900/80 text-left text-xs uppercase tracking-wide text-zinc-500">
+              <tr className="border-b border-white/10 bg-[#0a0a0c]/80 text-left text-xs uppercase tracking-wide text-zinc-500">
                 <th className="px-4 py-3">Run</th>
                 <th className="px-4 py-3">Simulation</th>
                 <th className="px-4 py-3">Status</th>
@@ -100,12 +100,12 @@ function RunsInner() {
                 <th className="px-4 py-3">Started</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-white/10">
               {filtered.map((r) => (
                 <tr
                   key={r.id}
                   onClick={() => router.push(`/app/runs/${r.id}`)}
-                  className="cursor-pointer hover:bg-zinc-900/40"
+                  className="cursor-pointer hover:bg-[#0a0a0c]/40"
                 >
                   <td className="px-4 py-3 font-mono text-xs text-zinc-300">
                     {r.id.slice(0, 8)}

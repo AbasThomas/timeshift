@@ -126,14 +126,14 @@ export default function TraceDetailPage() {
 
       <ErrorNote message={error} />
 
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-zinc-800">
+      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10">
         {tabs.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm capitalize transition-colors ${
               tab === t
-                ? "border-cyan-400 text-cyan-300"
+                ? "border-purple-400 text-purple-300"
                 : "border-transparent text-zinc-500 hover:text-zinc-200"
             }`}
           >
@@ -210,7 +210,7 @@ export default function TraceDetailPage() {
           {trace.eventExecutions.length === 0 ? (
             <EmptyState title="No executed events" />
           ) : (
-            <ul className="divide-y divide-zinc-800/50">
+            <ul className="divide-y divide-white/10">
               {trace.eventExecutions.map((e) => (
                 <li key={e.id} className="px-4 py-3">
                   <div className="flex items-center justify-between">
@@ -237,7 +237,7 @@ export default function TraceDetailPage() {
       {tab === "faults" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
-            <div className="border-b border-zinc-800 px-4 py-3">
+            <div className="border-b border-white/10 px-4 py-3">
               <h3 className="font-semibold text-zinc-100">
                 Fault rules ({trace.config.faults.length})
               </h3>
@@ -247,7 +247,7 @@ export default function TraceDetailPage() {
                 No fault rules in this trace.
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-800/50">
+              <ul className="divide-y divide-white/10">
                 {trace.config.faults.map((f) => (
                   <li key={f.id} className="px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -274,7 +274,7 @@ export default function TraceDetailPage() {
             )}
           </Card>
           <Card>
-            <div className="border-b border-zinc-800 px-4 py-3">
+            <div className="border-b border-white/10 px-4 py-3">
               <h3 className="font-semibold text-zinc-100">
                 Fault executions ({trace.faultExecutions.length})
               </h3>
@@ -284,7 +284,7 @@ export default function TraceDetailPage() {
                 No fault executions recorded.
               </p>
             ) : (
-              <ul className="divide-y divide-zinc-800/50">
+              <ul className="divide-y divide-white/10">
                 {trace.faultExecutions.map((f) => (
                   <li key={f.id} className="px-4 py-2.5">
                     <div className="flex justify-between">
@@ -306,7 +306,7 @@ export default function TraceDetailPage() {
 
       {tab === "raw" && (
         <Card>
-          <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <h3 className="font-semibold text-zinc-100">Raw JSON</h3>
             <CopyButton
               text={JSON.stringify(trace, null, 2)}

@@ -224,7 +224,7 @@ export default function CompareTracesPage() {
               ].map(([k, v]) => (
                 <div
                   key={k as string}
-                  className="rounded-lg bg-zinc-800/50 p-3 text-center"
+                  className="rounded-lg bg-white/5 p-3 text-center"
                 >
                   <p className="text-xl font-bold text-zinc-50">{v}</p>
                   <p className="text-xs text-zinc-500">{k}</p>

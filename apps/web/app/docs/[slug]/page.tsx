@@ -21,7 +21,7 @@ export default async function DocPage({
   return (
     <div className="flex min-h-screen flex-col">
       <MarketingNav />
-      <main className="flex-1 bg-zinc-950">
+      <main className="flex-1 bg-[#020204]">
         <DocsShell>
           <DocArticleView slug={slug} />
         </DocsShell>

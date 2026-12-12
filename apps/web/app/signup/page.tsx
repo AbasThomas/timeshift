@@ -46,12 +46,12 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#020204] px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 flex justify-center">
           <Logo />
         </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8">
+        <div className="rounded-2xl border border-white/10 bg-[#0a0a0c]/60 p-8">
           <h1 className="text-xl font-bold text-zinc-50">
             Create your account
           </h1>
@@ -116,9 +116,9 @@ export default function SignupPage() {
           </form>
 
           <div className="my-5 flex items-center gap-3 text-xs text-zinc-600">
-            <div className="h-px flex-1 bg-zinc-800" />
+            <div className="h-px flex-1 bg-white/5" />
             or
-            <div className="h-px flex-1 bg-zinc-800" />
+            <div className="h-px flex-1 bg-white/5" />
           </div>
 
           <Button
@@ -146,11 +146,11 @@ export default function SignupPage() {
 
           <p className="mt-6 text-center text-xs text-zinc-600">
             By creating an account you agree to the{" "}
-            <Link href="/terms" className="text-cyan-400">
+            <Link href="/terms" className="text-purple-400">
               Terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="text-cyan-400">
+            <Link href="/privacy" className="text-purple-400">
               Privacy Policy
             </Link>
             .
@@ -160,7 +160,7 @@ export default function SignupPage() {
           Already have an account?{" "}
           <Link
             href="/login"
-            className="text-cyan-400 hover:text-cyan-300"
+            className="text-purple-400 hover:text-purple-300"
           >
             Sign in
           </Link>

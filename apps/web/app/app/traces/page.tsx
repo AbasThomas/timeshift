@@ -142,10 +142,10 @@ export default function TracesPage() {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-800">
+        <div className="overflow-x-auto rounded-xl border border-white/10">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-zinc-800 bg-zinc-900/80 text-left text-xs uppercase tracking-wide text-zinc-500">
+              <tr className="border-b border-white/10 bg-[#0a0a0c]/80 text-left text-xs uppercase tracking-wide text-zinc-500">
                 <th className="px-4 py-3">Trace</th>
                 <th className="px-4 py-3">Project</th>
                 <th className="px-4 py-3">Simulation</th>
@@ -157,13 +157,13 @@ export default function TracesPage() {
                 <th className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-white/10">
               {filtered.map((t) => (
-                <tr key={t.id} className="hover:bg-zinc-900/40">
+                <tr key={t.id} className="hover:bg-[#0a0a0c]/40">
                   <td className="px-4 py-3">
                     <Link
                       href={`/app/traces/${t.id}`}
-                      className="font-medium text-zinc-100 hover:text-cyan-300"
+                      className="font-medium text-zinc-100 hover:text-purple-300"
                     >
                       {t.name}
                     </Link>
@@ -199,13 +199,13 @@ export default function TracesPage() {
                     <div className="flex gap-1">
                       <button
                         onClick={() => download(t)}
-                        className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800"
+                        className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-white/5"
                       >
                         JSON
                       </button>
                       <button
                         onClick={() => remove(t.id)}
-                        className="rounded-md px-2 py-1 text-xs text-red-400 hover:bg-zinc-800"
+                        className="rounded-md px-2 py-1 text-xs text-red-400 hover:bg-white/5"
                       >
                         Delete
                       </button>

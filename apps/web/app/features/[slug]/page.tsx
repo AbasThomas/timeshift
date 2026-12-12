@@ -24,14 +24,14 @@ export default async function FeaturePage({
         <section className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
           <Link
             href="/features"
-            className="text-sm text-cyan-400 hover:text-cyan-300"
+            className="text-sm text-purple-400 hover:text-purple-300"
           >
             ← All features
           </Link>
           <h1 className="mt-4 text-4xl font-black tracking-tight text-zinc-50">
             {feature.title}
           </h1>
-          <p className="mt-2 text-lg text-cyan-400/90">
+          <p className="mt-2 text-lg text-purple-400/90">
             {feature.tagline}
           </p>
 
@@ -74,7 +74,7 @@ export default async function FeaturePage({
                     <li key={d.href}>
                       <Link
                         href={d.href}
-                        className="text-sm text-cyan-400 hover:text-cyan-300"
+                        className="text-sm text-purple-400 hover:text-purple-300"
                       >
                         {d.label} →
                       </Link>
@@ -100,13 +100,13 @@ export default async function FeaturePage({
           <div className="mt-14 flex gap-3">
             <Link
               href="/signup"
-              className="rounded-lg bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-cyan-300"
+              className="rounded-lg bg-purple-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-purple-300"
             >
               Start building
             </Link>
             <Link
               href="/docs/getting-started"
-              className="rounded-lg border border-zinc-700 px-5 py-2.5 text-sm text-zinc-200 hover:bg-zinc-800"
+              className="rounded-lg border border-white/15 px-5 py-2.5 text-sm text-zinc-200 hover:bg-white/5"
             >
               Read the docs
             </Link>

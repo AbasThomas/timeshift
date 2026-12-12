@@ -15,11 +15,11 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const buttonStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-cyan-400 text-zinc-950 hover:bg-cyan-300 font-semibold disabled:opacity-50",
+    "bg-purple-400 text-zinc-950 hover:bg-purple-300 font-semibold disabled:opacity-50",
   secondary:
-    "bg-zinc-800 text-zinc-100 border border-zinc-700 hover:bg-zinc-700 disabled:opacity-50",
+    "bg-white/5 text-zinc-100 border border-white/15 hover:bg-zinc-700 disabled:opacity-50",
   ghost:
-    "text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50",
+    "text-zinc-300 hover:bg-white/5 hover:text-zinc-100 disabled:opacity-50",
   danger:
     "bg-red-500/10 text-red-300 border border-red-500/30 hover:bg-red-500/20 disabled:opacity-50",
 };
@@ -37,7 +37,7 @@ export function Button({
 }) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${buttonStyles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 ${buttonStyles[variant]} ${className}`}
       disabled={disabled || loading}
       {...props}
     >
@@ -52,7 +52,7 @@ export function Button({
 // ---------- Form controls ----------
 
 const fieldBase =
-  "w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400 disabled:opacity-50";
+  "w-full rounded-lg border border-white/15 bg-[#0a0a0c] px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-purple-400 focus:outline-none focus:ring-1 focus:ring-purple-400 disabled:opacity-50";
 
 export function Input({
   className = "",
@@ -123,7 +123,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-xl border border-zinc-800 bg-zinc-900/60 ${className}`}
+      className={`rounded-xl border border-white/10 bg-[#0a0a0c]/60 ${className}`}
     >
       {children}
     </div>
@@ -138,11 +138,11 @@ export function Badge({
   tone?: "zinc" | "green" | "red" | "amber" | "cyan" | "blue";
 }) {
   const tones: Record<string, string> = {
-    zinc: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    zinc: "bg-white/5 text-zinc-300 border-white/15",
     green: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
     red: "bg-red-500/10 text-red-300 border-red-500/30",
     amber: "bg-amber-500/10 text-amber-300 border-amber-500/30",
-    cyan: "bg-cyan-500/10 text-cyan-300 border-cyan-500/30",
+    cyan: "bg-purple-500/10 text-purple-300 border-purple-500/30",
     blue: "bg-blue-500/10 text-blue-300 border-blue-500/30",
   };
   return (
@@ -173,7 +173,7 @@ export function StatusBadge({ status }: { status: string }) {
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-zinc-400">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-purple-400 border-t-transparent" />
       {label && <span className="text-sm">{label}</span>}
     </div>
   );
@@ -189,7 +189,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 py-16 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 py-16 text-center">
       <h3 className="text-base font-semibold text-zinc-200">{title}</h3>
       {description && (
         <p className="mt-1 max-w-sm text-sm text-zinc-500">
@@ -244,10 +244,10 @@ export function Table({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-800">
+    <div className="overflow-x-auto rounded-xl border border-white/10">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-zinc-800 bg-zinc-900/80 text-left text-xs uppercase tracking-wide text-zinc-500">
+          <tr className="border-b border-white/10 bg-[#0a0a0c]/80 text-left text-xs uppercase tracking-wide text-zinc-500">
             {head.map((h, i) => (
               <th key={i} className="px-4 py-3 font-medium">
                 {h}
@@ -255,7 +255,7 @@ export function Table({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-800/60">{children}</tbody>
+        <tbody className="divide-y divide-white/10">{children}</tbody>
       </table>
     </div>
   );
@@ -272,7 +272,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="rounded-md border border-zinc-700 bg-zinc-800/80 px-2.5 py-1 text-xs text-zinc-300 transition-colors hover:bg-zinc-700 hover:text-zinc-100"
+      className="rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-xs text-zinc-300 transition-colors hover:bg-zinc-700 hover:text-zinc-100"
     >
       {copied ? "Copied" : label}
     </button>
@@ -290,9 +290,9 @@ export function CodeBlock({
 }) {
   return (
     <div
-      className={`overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 ${className}`}
+      className={`overflow-hidden rounded-xl border border-white/10 bg-[#020204] ${className}`}
     >
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/60 px-4 py-2">
+      <div className="flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/60 px-4 py-2">
         <span className="text-xs text-zinc-500">
           {title ?? "code"}
         </span>
@@ -331,7 +331,7 @@ export function ConfirmDialog({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-xl border border-zinc-700 bg-zinc-900 p-6 shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-white/15 bg-[#0a0a0c] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-lg font-semibold text-zinc-100">{title}</h3>

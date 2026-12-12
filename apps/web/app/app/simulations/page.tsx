@@ -153,10 +153,10 @@ function SimulationsInner() {
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-800">
+        <div className="overflow-x-auto rounded-xl border border-white/10">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-zinc-800 bg-zinc-900/80 text-left text-xs uppercase tracking-wide text-zinc-500">
+              <tr className="border-b border-white/10 bg-[#0a0a0c]/80 text-left text-xs uppercase tracking-wide text-zinc-500">
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Project</th>
                 <th className="px-4 py-3">Events</th>
@@ -167,16 +167,16 @@ function SimulationsInner() {
                 <th className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-white/10">
               {filtered.map((s) => (
                 <tr
                   key={s.id}
-                  className="hover:bg-zinc-900/40"
+                  className="hover:bg-[#0a0a0c]/40"
                 >
                   <td className="px-4 py-3">
                     <Link
                       href={`/app/simulations/${s.id}`}
-                      className="font-medium text-zinc-100 hover:text-cyan-300"
+                      className="font-medium text-zinc-100 hover:text-purple-300"
                     >
                       {s.name}
                     </Link>
@@ -216,15 +216,15 @@ function SimulationsInner() {
                         onClick={() =>
                           setMenuFor(menuFor === s.id ? null : s.id)
                         }
-                        className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800"
+                        className="rounded-md p-1 text-zinc-500 hover:bg-white/5"
                       >
                         ⋯
                       </button>
                       {menuFor === s.id && (
-                        <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-xl">
+                        <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-lg border border-white/15 bg-[#0a0a0c] py-1 shadow-xl">
                           <button
                             onClick={() => duplicate(s.id)}
-                            className="block w-full px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-zinc-800"
+                            className="block w-full px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-white/5"
                           >
                             Duplicate
                           </button>
@@ -234,13 +234,13 @@ function SimulationsInner() {
                                 `/app/simulations/${s.id}?tab=configuration`,
                               )
                             }
-                            className="block w-full px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-zinc-800"
+                            className="block w-full px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-white/5"
                           >
                             Rename / edit
                           </button>
                           <button
                             onClick={() => remove(s.id)}
-                            className="block w-full px-3 py-1.5 text-left text-sm text-red-400 hover:bg-zinc-800"
+                            className="block w-full px-3 py-1.5 text-left text-sm text-red-400 hover:bg-white/5"
                           >
                             Delete
                           </button>

@@ -3,8 +3,8 @@ import { AppShell } from "../../components/app-shell";
 
 function ShellFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-950">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+    <div className="flex min-h-screen items-center justify-center bg-[#020204]">
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-purple-400 border-t-transparent" />
     </div>
   );
 }

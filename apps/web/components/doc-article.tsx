@@ -20,7 +20,7 @@ function renderInline(text: string): React.ReactNode {
       parts.push(
         <code
           key={key++}
-          className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[0.85em] text-cyan-300"
+          className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[0.85em] text-purple-300"
         >
           {tok.slice(1, -1)}
         </code>,
@@ -38,7 +38,7 @@ function renderInline(text: string): React.ReactNode {
           <Link
             key={key++}
             href={linkMatch[2]}
-            className="text-cyan-400 hover:text-cyan-300"
+            className="text-purple-400 hover:text-purple-300"
           >
             {linkMatch[1]}
           </Link>,
@@ -63,7 +63,7 @@ export function DocArticleView({ slug }: { slug: string }) {
         </h1>
         <Link
           href="/docs"
-          className="mt-4 inline-block text-cyan-400"
+          className="mt-4 inline-block text-purple-400"
         >
           Back to documentation
         </Link>
@@ -93,9 +93,9 @@ export function DocArticleView({ slug }: { slug: string }) {
       blocks.push(
         <div
           key={key++}
-          className="my-4 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950"
+          className="my-4 overflow-hidden rounded-xl border border-white/10 bg-[#020204]"
         >
-          <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/60 px-4 py-2">
+          <div className="flex items-center justify-between border-b border-white/10 bg-[#0a0a0c]/60 px-4 py-2">
             <span className="text-xs text-zinc-500">{lang || "code"}</span>
             <CopyButton text={code} />
           </div>
@@ -137,14 +137,14 @@ export function DocArticleView({ slug }: { slug: string }) {
       blocks.push(
         <div
           key={key++}
-          className="my-4 overflow-x-auto rounded-xl border border-zinc-800"
+          className="my-4 overflow-x-auto rounded-xl border border-white/10"
         >
           <table className="w-full text-sm">
-            <tbody className="divide-y divide-zinc-800/60">
+            <tbody className="divide-y divide-white/10">
               {rows.map((r, ri) => (
                 <tr
                   key={ri}
-                  className={ri === 0 ? "bg-zinc-900/80" : ""}
+                  className={ri === 0 ? "bg-[#0a0a0c]/80" : ""}
                 >
                   {r.map((c, ci) => (
                     <td
@@ -215,7 +215,7 @@ export function DocArticleView({ slug }: { slug: string }) {
       blocks.push(
         <blockquote
           key={key++}
-          className="my-4 rounded-r-lg border-l-2 border-cyan-500 bg-cyan-500/5 px-4 py-3 text-sm text-zinc-300"
+          className="my-4 rounded-r-lg border-l-2 border-purple-500 bg-purple-500/5 px-4 py-3 text-sm text-zinc-300"
         >
           {quote.map((q, j) => (
             <p key={j}>{renderInline(q)}</p>
@@ -254,11 +254,11 @@ export function DocArticleView({ slug }: { slug: string }) {
       <p className="mt-2 text-zinc-400">{doc.description}</p>
       <div className="mt-8">{blocks}</div>
 
-      <div className="mt-12 flex items-center justify-between border-t border-zinc-800 pt-6">
+      <div className="mt-12 flex items-center justify-between border-t border-white/10 pt-6">
         {prev ? (
           <Link
             href={`/docs/${prev.slug}`}
-            className="text-sm text-zinc-400 hover:text-cyan-300"
+            className="text-sm text-zinc-400 hover:text-purple-300"
           >
             ← {prev.title}
           </Link>
@@ -268,7 +268,7 @@ export function DocArticleView({ slug }: { slug: string }) {
         {next && (
           <Link
             href={`/docs/${next.slug}`}
-            className="text-sm text-cyan-400 hover:text-cyan-300"
+            className="text-sm text-purple-400 hover:text-purple-300"
           >
             {next.title} →
           </Link>
@@ -296,7 +296,7 @@ export function DocsSidebar() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search docs…"
-        className="mb-4 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-cyan-400 focus:outline-none"
+        className="mb-4 w-full rounded-lg border border-white/10 bg-[#0a0a0c] px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-purple-400 focus:outline-none"
       />
       {docSections.map((section) => {
         const items = filtered.filter((d) => d.section === section);
@@ -313,8 +313,8 @@ export function DocsSidebar() {
                     href={`/docs/${d.slug}`}
                     className={`block rounded-lg px-2 py-1.5 text-sm transition-colors ${
                       current === d.slug
-                        ? "bg-cyan-400/10 font-medium text-cyan-300"
-                        : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+                        ? "bg-purple-400/10 font-medium text-purple-300"
+                        : "text-zinc-400 hover:bg-[#0a0a0c] hover:text-zinc-100"
                     }`}
                   >
                     {d.title}

@@ -46,7 +46,7 @@ export default function HelpPage() {
             {links.map((col) => (
               <div
                 key={col.title}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6"
+                className="rounded-xl border border-white/10 bg-[#0a0a0c]/60 p-6"
               >
                 <h2 className="font-semibold text-zinc-100">
                   {col.title}
@@ -56,7 +56,7 @@ export default function HelpPage() {
                     <li key={label}>
                       <Link
                         href={href}
-                        className="text-sm text-zinc-400 transition-colors hover:text-cyan-300"
+                        className="text-sm text-zinc-400 transition-colors hover:text-purple-300"
                       >
                         {label} →
                       </Link>

@@ -153,12 +153,12 @@ function WizardInner() {
           <div key={s} className="flex-1">
             <div
               className={`h-1.5 rounded-full ${
-                i <= step ? "bg-cyan-400" : "bg-zinc-800"
+                i <= step ? "bg-purple-400" : "bg-white/5"
               }`}
             />
             <p
               className={`mt-1.5 text-xs ${
-                i === step ? "text-cyan-300" : "text-zinc-600"
+                i === step ? "text-purple-300" : "text-zinc-600"
               }`}
             >
               {s}
@@ -232,8 +232,8 @@ function WizardInner() {
                   onClick={() => setSeedMode(m)}
                   className={`rounded-lg border px-4 py-2 text-sm capitalize ${
                     seedMode === m
-                      ? "border-cyan-400 bg-cyan-400/10 text-cyan-200"
-                      : "border-zinc-700 text-zinc-400 hover:border-zinc-600"
+                      ? "border-purple-400 bg-purple-400/10 text-purple-200"
+                      : "border-white/15 text-zinc-400 hover:border-zinc-600"
                   }`}
                 >
                   {m === "auto" ? "Automatic seed" : "Manual seed"}
@@ -253,7 +253,7 @@ function WizardInner() {
               </Field>
             )}
             {seedMode === "auto" && (
-              <p className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 text-sm text-zinc-400">
+              <p className="rounded-lg border border-white/10 bg-[#0a0a0c]/60 px-4 py-3 text-sm text-zinc-400">
                 A random seed will be generated when you save. The same
                 seed always produces the same fault decisions and
                 trace.
@@ -266,7 +266,7 @@ function WizardInner() {
           <div className="space-y-4">
             <p className="text-sm text-zinc-400">
               Fault rules intercept operations by name (or{" "}
-              <code className="text-cyan-300">*</code> for all). You can
+              <code className="text-purple-300">*</code> for all). You can
               add more later in the editor.
             </p>
 
@@ -276,7 +276,7 @@ function WizardInner() {
                 {faults.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-2.5"
+                    className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0a0a0c]/60 px-4 py-2.5"
                   >
                     <div className="flex items-center gap-3">
                       <Badge
@@ -317,7 +317,7 @@ function WizardInner() {
             )}
 
             {/* add fault form */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+            <div className="rounded-xl border border-white/10 bg-[#0a0a0c]/40 p-4">
               <p className="mb-3 text-sm font-medium text-zinc-300">
                 Add fault rule
               </p>

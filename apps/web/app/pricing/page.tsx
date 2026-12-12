@@ -117,14 +117,14 @@ export default function PricingPage() {
               Start free. Upgrade when your simulations need more
               runs, longer retention and team features.
             </p>
-            <div className="mt-6 inline-flex rounded-lg border border-zinc-700 bg-zinc-900 p-1">
+            <div className="mt-6 inline-flex rounded-lg border border-white/15 bg-[#0a0a0c] p-1">
               {(["Monthly", "Yearly"] as const).map((p) => (
                 <button
                   key={p}
                   onClick={() => setYearly(p === "Yearly")}
                   className={`rounded-md px-4 py-1.5 text-sm transition-colors ${
                     (p === "Yearly") === yearly
-                      ? "bg-cyan-400 font-semibold text-zinc-950"
+                      ? "bg-purple-400 font-semibold text-zinc-950"
                       : "text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
@@ -145,8 +145,8 @@ export default function PricingPage() {
                 key={p.name}
                 className={`flex flex-col rounded-xl border p-6 ${
                   p.highlight
-                    ? "border-cyan-500/50 bg-cyan-500/5"
-                    : "border-zinc-800 bg-zinc-900/60"
+                    ? "border-purple-500/50 bg-purple-500/5"
+                    : "border-white/10 bg-[#0a0a0c]/60"
                 }`}
               >
                 <h2 className="font-semibold text-zinc-100">{p.name}</h2>
@@ -175,7 +175,7 @@ export default function PricingPage() {
                       key={f}
                       className="flex gap-2 text-sm text-zinc-300"
                     >
-                      <span className="text-cyan-400">✓</span>
+                      <span className="text-purple-400">✓</span>
                       {f}
                     </li>
                   ))}
@@ -184,8 +184,8 @@ export default function PricingPage() {
                   href={p.name === "Enterprise" ? "/help" : "/signup"}
                   className={`mt-6 rounded-lg px-4 py-2 text-center text-sm font-semibold transition-colors ${
                     p.highlight
-                      ? "bg-cyan-400 text-zinc-950 hover:bg-cyan-300"
-                      : "border border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+                      ? "bg-purple-400 text-zinc-950 hover:bg-purple-300"
+                      : "border border-white/15 text-zinc-200 hover:bg-white/5"
                   }`}
                 >
                   {p.cta}
@@ -199,10 +199,10 @@ export default function PricingPage() {
             <h2 className="text-2xl font-bold text-zinc-50">
               Compare plans
             </h2>
-            <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-800">
+            <div className="mt-6 overflow-x-auto rounded-xl border border-white/10">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-zinc-800 bg-zinc-900/80 text-left text-xs uppercase text-zinc-500">
+                  <tr className="border-b border-white/10 bg-[#0a0a0c]/80 text-left text-xs uppercase text-zinc-500">
                     <th className="px-4 py-3">Feature</th>
                     {plans.map((p) => (
                       <th key={p.name} className="px-4 py-3">
@@ -211,7 +211,7 @@ export default function PricingPage() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/60">
+                <tbody className="divide-y divide-white/10">
                   {comparison.map((row) => (
                     <tr key={row[0]}>
                       <td className="px-4 py-3 text-zinc-300">
@@ -238,7 +238,7 @@ export default function PricingPage() {
               {faqs.map((f, i) => (
                 <div
                   key={f.q}
-                  className="rounded-xl border border-zinc-800 bg-zinc-900/60"
+                  className="rounded-xl border border-white/10 bg-[#0a0a0c]/60"
                 >
                   <button
                     onClick={() => setOpenFaq(openFaq === i ? null : i)}
@@ -250,7 +250,7 @@ export default function PricingPage() {
                     </span>
                   </button>
                   {openFaq === i && (
-                    <p className="border-t border-zinc-800 px-5 py-4 text-sm text-zinc-400">
+                    <p className="border-t border-white/10 px-5 py-4 text-sm text-zinc-400">
                       {f.a}
                     </p>
                   )}

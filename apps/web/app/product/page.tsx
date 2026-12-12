@@ -64,7 +64,7 @@ export default function ProductPage() {
               <Link
                 key={c.name}
                 href={c.href}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 transition-colors hover:border-cyan-500/40"
+                className="rounded-xl border border-white/10 bg-[#0a0a0c]/60 p-6 transition-colors hover:border-purple-500/40"
               >
                 <h2 className="font-semibold text-zinc-100">
                   {c.name}
@@ -76,26 +76,26 @@ export default function ProductPage() {
           <div className="mt-12 flex flex-wrap gap-3">
             <Link
               href="/features"
-              className="rounded-lg bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-cyan-300"
+              className="rounded-lg bg-purple-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-purple-300"
             >
               Explore features
             </Link>
             <Link
               href="/docs/sdk"
-              className="rounded-lg border border-zinc-700 px-5 py-2.5 text-sm text-zinc-200 hover:bg-zinc-800"
+              className="rounded-lg border border-white/15 px-5 py-2.5 text-sm text-zinc-200 hover:bg-white/5"
             >
               Read the SDK guide
             </Link>
             <Link
               href="/signup"
-              className="rounded-lg border border-zinc-700 px-5 py-2.5 text-sm text-zinc-200 hover:bg-zinc-800"
+              className="rounded-lg border border-white/15 px-5 py-2.5 text-sm text-zinc-200 hover:bg-white/5"
             >
               Get started
             </Link>
           </div>
         </section>
 
-        <section className="border-t border-zinc-800/60 bg-zinc-900/30">
+        <section className="border-t border-white/10 bg-[#0a0a0c]/30">
           <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
             <h2 className="text-2xl font-bold text-zinc-50">
               See it in action
@@ -107,7 +107,7 @@ export default function ProductPage() {
             </p>
             <Link
               href="/docs/examples"
-              className="mt-4 inline-block text-cyan-400 hover:text-cyan-300"
+              className="mt-4 inline-block text-purple-400 hover:text-purple-300"
             >
               View the working example →
             </Link>

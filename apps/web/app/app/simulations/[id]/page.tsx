@@ -322,14 +322,14 @@ function EditorInner() {
 
       <ErrorNote message={error} />
 
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-zinc-800">
+      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10">
         {tabs.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm capitalize transition-colors ${
               tab === t
-                ? "border-cyan-400 text-cyan-300"
+                ? "border-purple-400 text-purple-300"
                 : "border-transparent text-zinc-500 hover:text-zinc-200"
             }`}
           >
@@ -389,7 +389,7 @@ function EditorInner() {
                   key={d}
                   onClick={() => runSimulation(d)}
                   disabled={running}
-                  className="flex w-full items-center justify-between rounded-lg border border-zinc-800 px-4 py-2.5 text-sm text-zinc-200 transition-colors hover:border-cyan-500/40 hover:bg-zinc-900 disabled:opacity-50"
+                  className="flex w-full items-center justify-between rounded-lg border border-white/10 px-4 py-2.5 text-sm text-zinc-200 transition-colors hover:border-purple-500/40 hover:bg-[#0a0a0c] disabled:opacity-50"
                 >
                   Advance {d} days
                   <span className="text-zinc-500">→</span>
@@ -417,7 +417,7 @@ function EditorInner() {
                   .map((e) => (
                     <div
                       key={e.id}
-                      className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3"
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0c]/60 px-4 py-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -441,7 +441,7 @@ function EditorInner() {
                       <div className="flex gap-1">
                         <button
                           onClick={() => editEvent(e)}
-                          className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                          className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
                         >
                           Edit
                         </button>
@@ -452,7 +452,7 @@ function EditorInner() {
                               id: e.id,
                             })
                           }
-                          className="rounded-md px-2 py-1 text-xs text-red-400 hover:bg-zinc-800"
+                          className="rounded-md px-2 py-1 text-xs text-red-400 hover:bg-white/5"
                         >
                           Delete
                         </button>
@@ -508,7 +508,7 @@ function EditorInner() {
                     })
                   }
                   rows={3}
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 font-mono text-sm text-zinc-100 focus:border-cyan-400 focus:outline-none"
+                  className="w-full rounded-lg border border-white/15 bg-[#0a0a0c] px-3 py-2 font-mono text-sm text-zinc-100 focus:border-purple-400 focus:outline-none"
                 />
               </Field>
               <label className="flex items-center gap-2 text-sm text-zinc-300">
@@ -521,7 +521,7 @@ function EditorInner() {
                       recurring: e.target.checked,
                     })
                   }
-                  className="accent-cyan-400"
+                  className="accent-purple-400"
                 />
                 Recurring event
               </label>
@@ -598,7 +598,7 @@ function EditorInner() {
                 {sim.faults.map((f) => (
                   <div
                     key={f.id}
-                    className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3"
+                    className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0c]/60 px-4 py-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -633,13 +633,13 @@ function EditorInner() {
                     <div className="flex gap-1">
                       <button
                         onClick={() => toggleFault(f)}
-                        className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800"
+                        className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-white/5"
                       >
                         {f.enabled ? "Disable" : "Enable"}
                       </button>
                       <button
                         onClick={() => editFault(f)}
-                        className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                        className="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
                       >
                         Edit
                       </button>
@@ -650,7 +650,7 @@ function EditorInner() {
                             id: f.id,
                           })
                         }
-                        className="rounded-md px-2 py-1 text-xs text-red-400 hover:bg-zinc-800"
+                        className="rounded-md px-2 py-1 text-xs text-red-400 hover:bg-white/5"
                       >
                         Delete
                       </button>
@@ -762,7 +762,7 @@ function EditorInner() {
                       enabled: e.target.checked,
                     })
                   }
-                  className="accent-cyan-400"
+                  className="accent-purple-400"
                 />
                 Enabled
               </label>
@@ -818,7 +818,7 @@ function EditorInner() {
                 <Link
                   key={r.id}
                   href={`/app/runs/${r.id}`}
-                  className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-cyan-500/40"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0c]/60 px-4 py-3 hover:border-purple-500/40"
                 >
                   <div>
                     <p className="font-medium text-zinc-100">{r.name}</p>

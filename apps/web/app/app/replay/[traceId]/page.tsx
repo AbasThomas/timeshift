@@ -139,7 +139,7 @@ export default function ReplaySetupPage() {
                 {handlerNames.map((n) => (
                   <span
                     key={n}
-                    className="rounded-md bg-zinc-800 px-2 py-1 font-mono text-xs text-zinc-300"
+                    className="rounded-md bg-white/5 px-2 py-1 font-mono text-xs text-zinc-300"
                   >
                     {n}
                   </span>

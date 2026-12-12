@@ -113,7 +113,7 @@ export default function PreferencesPage() {
             </Select>
           </Field>
 
-          <div className="space-y-3 border-t border-zinc-800 pt-5">
+          <div className="space-y-3 border-t border-white/10 pt-5">
             <p className="text-sm font-medium text-zinc-300">
               Notifications
             </p>
@@ -134,7 +134,7 @@ export default function PreferencesPage() {
                   onChange={(e) =>
                     setPrefs({ ...prefs, [key]: e.target.checked })
                   }
-                  className="h-4 w-4 accent-cyan-400"
+                  className="h-4 w-4 accent-purple-400"
                 />
               </label>
             ))}

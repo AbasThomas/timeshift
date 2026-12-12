@@ -35,7 +35,7 @@ export default function ProfilePage() {
       <PageHeader title="Profile" description="Your account details." />
       <ErrorNote message={error} />
       {notice && (
-        <p className="mb-4 rounded-lg border border-zinc-700 bg-zinc-800/60 px-3 py-2 text-sm text-zinc-300">
+        <p className="mb-4 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-zinc-300">
           {notice}
         </p>
       )}

@@ -231,7 +231,7 @@ function ProjectsInner() {
                 <div className="min-w-0">
                   <Link
                     href={`/app/projects/${p.id}`}
-                    className="font-semibold text-zinc-100 hover:text-cyan-300"
+                    className="font-semibold text-zinc-100 hover:text-purple-300"
                   >
                     {p.name}
                   </Link>
@@ -244,21 +244,21 @@ function ProjectsInner() {
                     onClick={() =>
                       setMenuFor(menuFor === p.id ? null : p.id)
                     }
-                    className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+                    className="rounded-md p-1 text-zinc-500 hover:bg-white/5 hover:text-zinc-200"
                   >
                     ⋯
                   </button>
                   {menuFor === p.id && (
-                    <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-lg border border-zinc-700 bg-zinc-900 py-1 shadow-xl">
+                    <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-lg border border-white/15 bg-[#0a0a0c] py-1 shadow-xl">
                       <button
                         onClick={() => archive(p)}
-                        className="block w-full px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-zinc-800"
+                        className="block w-full px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-white/5"
                       >
                         Archive
                       </button>
                       <button
                         onClick={() => remove(p)}
-                        className="block w-full px-3 py-1.5 text-left text-sm text-red-400 hover:bg-zinc-800"
+                        className="block w-full px-3 py-1.5 text-left text-sm text-red-400 hover:bg-white/5"
                       >
                         Delete
                       </button>
@@ -267,7 +267,7 @@ function ProjectsInner() {
                 </div>
               </div>
               <div className="mt-4 flex items-center justify-between text-xs text-zinc-500">
-                <span className="rounded-md bg-zinc-800 px-2 py-0.5 font-mono">
+                <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono">
                   {p.language}
                 </span>
                 <span>{p.simulationCount ?? 0} sims</span>

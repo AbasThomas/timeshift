@@ -7,7 +7,7 @@ export default function NotFound() {
       <MarketingNav />
       <main className="flex flex-1 items-center justify-center px-4">
         <div className="text-center">
-          <p className="text-7xl font-black text-cyan-500/30">404</p>
+          <p className="text-7xl font-black text-purple-500/30">404</p>
           <h1 className="mt-4 text-2xl font-bold text-zinc-100">
             Page not found
           </h1>
@@ -18,13 +18,13 @@ export default function NotFound() {
           <div className="mt-8 flex justify-center gap-3">
             <Link
               href="/"
-              className="rounded-lg bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-cyan-300"
+              className="rounded-lg bg-purple-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-purple-300"
             >
               Back to homepage
             </Link>
             <Link
               href="/app"
-              className="rounded-lg border border-zinc-700 px-5 py-2.5 text-sm text-zinc-200 hover:bg-zinc-800"
+              className="rounded-lg border border-white/15 px-5 py-2.5 text-sm text-zinc-200 hover:bg-white/5"
             >
               Go to dashboard
             </Link>

@@ -145,7 +145,7 @@ export default function OverviewPage() {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {metrics.map((m) => (
               <Link key={m.label} href={m.href}>
-                <Card className="p-4 transition-colors hover:border-cyan-500/40">
+                <Card className="p-4 transition-colors hover:border-purple-500/40">
                   <p className="text-2xl font-bold text-zinc-50">
                     {m.value}
                   </p>
@@ -163,7 +163,7 @@ export default function OverviewPage() {
                 </h2>
                 <Link
                   href="/app/runs"
-                  className="text-sm text-cyan-400 hover:text-cyan-300"
+                  className="text-sm text-purple-400 hover:text-purple-300"
                 >
                   View all →
                 </Link>
@@ -178,7 +178,7 @@ export default function OverviewPage() {
                     <li key={r.id}>
                       <Link
                         href={`/app/runs/${r.id}`}
-                        className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-zinc-800/50"
+                        className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-white/5"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm text-zinc-200">
@@ -203,7 +203,7 @@ export default function OverviewPage() {
                 </h2>
                 <Link
                   href="/app/traces"
-                  className="text-sm text-cyan-400 hover:text-cyan-300"
+                  className="text-sm text-purple-400 hover:text-purple-300"
                 >
                   View all →
                 </Link>
@@ -219,7 +219,7 @@ export default function OverviewPage() {
                     <li key={t.id}>
                       <Link
                         href={`/app/traces/${t.id}`}
-                        className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-zinc-800/50"
+                        className="flex items-center justify-between rounded-lg px-3 py-2 hover:bg-white/5"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm text-zinc-200">

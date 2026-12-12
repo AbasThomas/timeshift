@@ -1,13 +1,20 @@
+import { BadRequestException } from "@nestjs/common";
 import type { SimulationEvent, SimulationRuntime } from "@timeshift/engine";
 import type { SimEventInput } from "./types.js";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function toEvent(input: SimEventInput): SimulationEvent {
+  const scheduledAt = new Date(input.scheduledAt);
+  if (Number.isNaN(scheduledAt.getTime())) {
+    throw new BadRequestException(
+      `Event "${input.id || input.name}" has an invalid scheduledAt.`,
+    );
+  }
   return {
     id: input.id,
     name: input.name,
-    scheduledAt: new Date(input.scheduledAt),
+    scheduledAt,
     payload: input.payload,
   };
 }

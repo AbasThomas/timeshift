@@ -122,6 +122,9 @@ function NavLink({ href, children }: { href: string; children: string }) {
 }
 
 export function MarketingFooter() {
+  const [year, setYear] = useState<number | null>(null);
+  useEffect(() => setYear(new Date().getFullYear()), []);
+
   const cols = [
     {
       title: "Product",
@@ -192,7 +195,7 @@ export function MarketingFooter() {
         ))}
       </div>
       <div className="border-t border-zinc-800/60 py-6 text-center text-xs text-zinc-600">
-        © {new Date().getFullYear()} TimeShift. Test tomorrow. Today.
+        © {year ?? ""} TimeShift. Test tomorrow. Today.
       </div>
     </footer>
   );

@@ -224,6 +224,21 @@ export class StudioService {
         ? subscriptionScenarioEvents(start)
         : { events: [] as SimEventInput[], faults: [] as never[] };
 
+    const events = [...preset.events, ...(input.events ?? [])];
+    const seen = new Set<string>();
+    for (const event of events) {
+      this.validateEventInput(event);
+      if (seen.has(event.id)) {
+        throw new BadRequestException(
+          `Duplicate event id "${event.id}".`,
+        );
+      }
+      seen.add(event.id);
+    }
+    for (const rule of input.faults ?? []) {
+      this.validateFaultRule(rule);
+    }
+
     const now = new Date().toISOString();
     const sim: SimulationConfig = {
       id: randomUUID(),
@@ -233,7 +248,7 @@ export class StudioService {
       description: input.description?.trim() ?? "",
       startTime: start.toISOString(),
       seed: input.seed,
-      events: [...preset.events, ...(input.events ?? [])],
+      events,
       faults: [...(input.faults ?? [])],
       failEvents: input.failEvents ?? [],
       createdAt: now,

@@ -11,6 +11,7 @@ import {
   LayersIcon,
   LogoutIcon,
   PlayIcon,
+  PlugSocketIcon,
   Settings01Icon,
   TimelineIcon,
   UserIcon,
@@ -25,6 +26,7 @@ const navItems = [
   { href: "/app/simulations", label: "Simulations", icon: Clock01Icon },
   { href: "/app/runs", label: "Runs", icon: PlayIcon },
   { href: "/app/traces", label: "Traces", icon: TimelineIcon },
+  { href: "/app/integrations", label: "Integrations", icon: PlugSocketIcon },
   { href: "/docs", label: "Documentation", icon: BookOpen01Icon, external: true },
 ];
 

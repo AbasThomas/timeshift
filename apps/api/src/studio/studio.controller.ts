@@ -71,6 +71,15 @@ export class StudioController {
       name?: string;
       description?: string;
       language?: string;
+      environment?: string;
+      github?: {
+        fullName: string;
+        url: string;
+        description?: string;
+        language?: string;
+        defaultBranch: string;
+        visibility?: string;
+      };
     },
   ) {
     return this.studio.createProject(user, body ?? {});
@@ -90,6 +99,15 @@ export class StudioController {
       name?: string;
       description?: string;
       language?: string;
+      environment?: string;
+      github?: {
+        fullName: string;
+        url: string;
+        description?: string;
+        language?: string;
+        defaultBranch: string;
+        visibility?: string;
+      } | null;
     },
   ) {
     return this.studio.updateProject(user, id, body ?? {});

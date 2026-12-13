@@ -2,54 +2,44 @@
 
 import Link from "next/link";
 import {
-  Badge,
-  Card,
-  CopyButton,
-  PageHeader,
-} from "../../../components/ui";
+  ArrowRight01Icon,
+  GithubIcon,
+  PipelineIcon,
+  PlugSocketIcon,
+  SourceCodeIcon,
+  WebhookIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Badge, Card, PageHeader } from "../../../components/ui";
 
-const integrations = [
+const sections = [
   {
-    name: "TypeScript SDK",
-    desc: "Full programmatic access: virtual clock, scheduler, fault injector, seeded RNG and execution history.",
-    status: "available",
-    install: "npm install @timeshift/sdk",
-    docs: "/docs/sdk",
+    href: "/app/integrations/github",
+    icon: GithubIcon,
+    title: "GitHub",
+    desc: "Connect your GitHub account, import repository metadata and associate simulations with real codebases.",
+    status: "beta",
   },
   {
-    name: "JavaScript SDK",
-    desc: "Same engine as the TypeScript SDK — types are optional at runtime.",
-    status: "available",
-    install: "npm install @timeshift/sdk",
-    docs: "/docs/sdk",
-  },
-  {
-    name: "CLI",
-    desc: "Run built-in and custom scenarios from the terminal or CI pipelines.",
-    status: "available",
-    install: "npm install -g @timeshift/cli",
-    docs: "/docs/cli",
-  },
-  {
-    name: "REST API",
-    desc: "Workspaces, projects, simulations, runs, traces, replay and comparison over HTTP with bearer-token auth.",
-    status: "available",
-    install: null,
-    docs: "/docs/api",
-  },
-  {
-    name: "Python SDK",
-    desc: "Python bindings for the TimeShift engine.",
+    href: "/app/integrations/cicd",
+    icon: PipelineIcon,
+    title: "CI/CD",
+    desc: "Trigger simulations on pushes and pull requests so every change is time-tested before merge.",
     status: "planned",
-    install: null,
-    docs: "/docs/installation",
   },
   {
-    name: "Framework adapters",
-    desc: "Drop-in adapters for popular test runners and frameworks.",
+    href: "/app/integrations/webhooks",
+    icon: WebhookIcon,
+    title: "Webhooks",
+    desc: "Inbound and outbound event delivery for run lifecycle notifications and external triggers.",
     status: "planned",
-    install: null,
-    docs: "/docs/examples",
+  },
+  {
+    href: "/app/integrations/api",
+    icon: SourceCodeIcon,
+    title: "API & SDKs",
+    desc: "TypeScript/JavaScript SDKs, CLI and the Studio REST API for programmatic access.",
+    status: "available",
   },
 ];
 
@@ -58,50 +48,47 @@ export default function IntegrationsPage() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="Integrations"
-        description="Ways to bring TimeShift into your stack. Only tested integrations are marked available."
+        description="Connect TimeShift to the tools your team already uses — repositories, pipelines and your own systems."
       />
-      <div className="grid gap-5 sm:grid-cols-2">
-        {integrations.map((i) => (
-          <Card key={i.name} className="flex flex-col p-5">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-zinc-100">{i.name}</h3>
-              <Badge
-                tone={
-                  i.status === "available"
-                    ? "green"
-                    : i.status === "beta"
-                      ? "amber"
-                      : "zinc"
-                }
-              >
-                {i.status}
-              </Badge>
-            </div>
-            <p className="mt-2 flex-1 text-sm text-zinc-400">
-              {i.desc}
-            </p>
-            {i.install && (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-white/10 bg-[#020204] px-3 py-2">
-                <code className="flex-1 overflow-x-auto font-mono text-xs text-purple-300">
-                  {i.install}
-                </code>
-                <CopyButton text={i.install} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {sections.map((s) => (
+          <Link key={s.href} href={s.href} className="group">
+            <Card className="flex h-full flex-col p-5 transition-colors group-hover:border-purple-400/40">
+              <div className="flex items-center justify-between">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-300 transition-colors group-hover:text-purple-300">
+                  <HugeiconsIcon icon={s.icon} size={18} />
+                </span>
+                <Badge
+                  tone={
+                    s.status === "available"
+                      ? "green"
+                      : s.status === "beta"
+                        ? "amber"
+                        : "zinc"
+                  }
+                >
+                  {s.status}
+                </Badge>
               </div>
-            )}
-            <div className="mt-4 flex gap-3">
-              <Link
-                href={i.docs}
-                className="text-sm text-purple-400 hover:text-purple-300"
-              >
-                Setup guide →
-              </Link>
-            </div>
-          </Card>
+              <h3 className="mt-4 flex items-center gap-1.5 font-semibold text-zinc-100">
+                {s.title}
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  size={14}
+                  className="text-zinc-600 transition-all group-hover:translate-x-0.5 group-hover:text-purple-300"
+                />
+              </h3>
+              <p className="mt-1.5 flex-1 text-sm leading-relaxed text-zinc-500">
+                {s.desc}
+              </p>
+            </Card>
+          </Link>
         ))}
       </div>
-      <p className="mt-6 text-xs text-zinc-600">
-        The engine packages are MIT licensed and run fully locally — the
-        SDK and CLI work without a Studio account.
+      <p className="mt-6 flex items-center gap-2 text-xs text-zinc-600">
+        <HugeiconsIcon icon={PlugSocketIcon} size={13} />
+        Integrations marked “planned” are on the roadmap — only tested
+        features are marked available.
       </p>
     </div>
   );

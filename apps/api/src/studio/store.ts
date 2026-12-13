@@ -8,6 +8,7 @@ import { Pool } from "pg";
 import { buildRuntime } from "./presets.js";
 import type {
   ApiKey,
+  GithubConnection,
   PasswordReset,
   Project,
   Run,
@@ -38,6 +39,8 @@ CREATE TABLE IF NOT EXISTS projects (
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   language TEXT NOT NULL DEFAULT 'typescript',
+  environment TEXT,
+  github JSONB,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -62,6 +65,8 @@ CREATE TABLE IF NOT EXISTS runs (
   name TEXT NOT NULL,
   status TEXT NOT NULL,
   config JSONB NOT NULL,
+  event_history JSONB NOT NULL DEFAULT '[]',
+  fault_history JSONB NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   completed_at TEXT
 );
@@ -97,6 +102,18 @@ CREATE TABLE IF NOT EXISTS password_resets (
   user_id TEXT NOT NULL,
   expires_at BIGINT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS github_connections (
+  user_id TEXT PRIMARY KEY,
+  access_token TEXT NOT NULL,
+  token_type TEXT NOT NULL DEFAULT 'bearer',
+  scope TEXT,
+  github_login TEXT,
+  created_at TEXT NOT NULL
+);
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS environment TEXT;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS github JSONB;
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS event_history JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS fault_history JSONB NOT NULL DEFAULT '[]';
 CREATE INDEX IF NOT EXISTS idx_workspaces_owner ON workspaces(owner_id);
 CREATE INDEX IF NOT EXISTS idx_projects_workspace ON projects(workspace_id);
 CREATE INDEX IF NOT EXISTS idx_simulations_workspace ON simulations(workspace_id);
@@ -123,6 +140,7 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
   readonly traces = new Map<string, Trace>();
   readonly apiKeys = new Map<string, ApiKey>();
   readonly passwordResets = new Map<string, PasswordReset>();
+  readonly githubConnections = new Map<string, GithubConnection>();
 
   byEmail(email: string): User | undefined {
     const normalized = email.trim().toLowerCase();
@@ -162,7 +180,7 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
 
   private async loadAll(): Promise<void> {
     const pool = this.pool!;
-    const [users, workspaces, projects, simulations, runs, traces, keys, resets] =
+    const [users, workspaces, projects, simulations, runs, traces, keys, resets, ghConnections] =
       await Promise.all([
         pool.query("SELECT * FROM users"),
         pool.query("SELECT * FROM workspaces"),
@@ -172,6 +190,7 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
         pool.query("SELECT * FROM traces"),
         pool.query("SELECT * FROM api_keys"),
         pool.query("SELECT * FROM password_resets"),
+        pool.query("SELECT * FROM github_connections"),
       ]);
 
     for (const r of users.rows) {
@@ -199,6 +218,8 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
         name: r.name,
         description: r.description,
         language: r.language,
+        environment: r.environment ?? undefined,
+        github: r.github ?? undefined,
         createdAt: r.created_at,
         updatedAt: r.updated_at,
       });
@@ -244,6 +265,8 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
       } else if (r.status === "completed") {
         runtime.stop();
       }
+      runtime.scheduler.restoreExecutionHistory(r.event_history ?? []);
+      runtime.faults.restoreExecutionHistory(r.fault_history ?? []);
       this.runs.set(run.id, run);
     }
     for (const r of traces.rows) {
@@ -287,6 +310,17 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
       };
       this.passwordResets.set(record.token, record);
     }
+    for (const r of ghConnections.rows) {
+      const conn: GithubConnection = {
+        userId: r.user_id,
+        accessToken: r.access_token,
+        tokenType: r.token_type,
+        scope: r.scope ?? undefined,
+        githubLogin: r.github_login ?? undefined,
+        createdAt: r.created_at,
+      };
+      this.githubConnections.set(conn.userId, conn);
+    }
   }
 
   // ---------- persistence ----------
@@ -329,15 +363,17 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
 
   async saveProject(project: Project) {
     await this.save(
-      `INSERT INTO projects (id, workspace_id, name, description, language, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (id) DO UPDATE SET name = $3, description = $4, language = $5, updated_at = $7`,
+      `INSERT INTO projects (id, workspace_id, name, description, language, environment, github, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
+       ON CONFLICT (id) DO UPDATE SET name = $3, description = $4, language = $5, environment = $6, github = $7::jsonb, updated_at = $9`,
       [
         project.id,
         project.workspaceId,
         project.name,
         project.description,
         project.language,
+        project.environment ?? null,
+        project.github ? JSON.stringify(project.github) : null,
         project.createdAt,
         project.updatedAt,
       ],
@@ -392,10 +428,11 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
 
   async saveRun(run: Run) {
     await this.save(
-      `INSERT INTO runs (id, simulation_id, workspace_id, name, status, config, created_at, completed_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+      `INSERT INTO runs (id, simulation_id, workspace_id, name, status, config, event_history, fault_history, created_at, completed_at)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9, $10)
        ON CONFLICT (id) DO UPDATE SET
-         name = $4, status = $5, completed_at = $8`,
+         name = $4, status = $5, event_history = $7::jsonb,
+         fault_history = $8::jsonb, completed_at = $10`,
       [
         run.id,
         run.simulationId,
@@ -403,6 +440,8 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
         run.name,
         run.status,
         JSON.stringify(run.config),
+        JSON.stringify(run.runtime.scheduler.getExecutionHistory()),
+        JSON.stringify(run.runtime.faults.getExecutionHistory()),
         run.createdAt,
         run.completedAt ?? null,
       ],
@@ -470,5 +509,29 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
 
   async deletePasswordReset(token: string) {
     await this.save(`DELETE FROM password_resets WHERE token = $1`, [token]);
+  }
+
+  async saveGithubConnection(conn: GithubConnection) {
+    await this.save(
+      `INSERT INTO github_connections (user_id, access_token, token_type, scope, github_login, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (user_id) DO UPDATE SET
+         access_token = $2, token_type = $3, scope = $4, github_login = $5`,
+      [
+        conn.userId,
+        conn.accessToken,
+        conn.tokenType,
+        conn.scope ?? null,
+        conn.githubLogin ?? null,
+        conn.createdAt,
+      ],
+    );
+  }
+
+  async deleteGithubConnection(userId: string) {
+    this.githubConnections.delete(userId);
+    await this.save(`DELETE FROM github_connections WHERE user_id = $1`, [
+      userId,
+    ]);
   }
 }

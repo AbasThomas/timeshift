@@ -74,17 +74,37 @@ export interface Workspace {
   createdAt: string;
 }
 
+export interface GithubRepoRef {
+  fullName: string;
+  url: string;
+  description?: string;
+  language?: string;
+  defaultBranch: string;
+  visibility?: string;
+}
+
 export interface Project {
   id: string;
   workspaceId: string;
   name: string;
   description: string;
   language: string;
+  environment?: string;
+  github?: GithubRepoRef;
   createdAt: string;
   updatedAt: string;
   simulationCount?: number;
   runCount?: number;
   lastActivity?: string;
+}
+
+export interface GithubRepo extends GithubRepoRef {}
+
+export interface GithubStatus {
+  configured: boolean;
+  connected: boolean;
+  login?: string;
+  connectedAt?: string;
 }
 
 export interface SimEvent {

@@ -207,6 +207,46 @@ export class EventScheduler {
     this.history = [];
   }
 
+  /**
+   * Restore a previously exported execution history (e.g. after loading
+   * persisted run state). Date fields may be Date objects or ISO strings.
+   */
+  restoreExecutionHistory(
+    records: ReadonlyArray<
+      Omit<
+        EventExecutionRecord,
+        "scheduledAt" | "startedAt" | "finishedAt"
+      > & {
+        scheduledAt: string | Date;
+        startedAt: string | Date;
+        finishedAt: string | Date;
+      }
+    >,
+  ): void {
+    const toDate = (value: string | Date) =>
+      value instanceof Date
+        ? new Date(value.getTime())
+        : new Date(value);
+
+    this.history = records.map((record) => ({
+      ...record,
+      scheduledAt: toDate(record.scheduledAt),
+      startedAt: toDate(record.startedAt),
+      finishedAt: toDate(record.finishedAt),
+      error: record.error ? { ...record.error } : undefined,
+    }));
+
+    for (const record of this.history) {
+      const match = /^exec-(\d+)$/.exec(record.executionId);
+      if (match) {
+        this.executionSequence = Math.max(
+          this.executionSequence,
+          Number(match[1]),
+        );
+      }
+    }
+  }
+
   // Clears pending events and recurrence definitions.
   // Execution history and lifetime ID reservations are intentionally preserved.
   clear(): void {

@@ -9,6 +9,7 @@ import type { FaultRule } from "@timeshift/fault-injection";
 import type { User } from "./types.js";
 import type {
   ApiKey,
+  GithubRepoRef,
   Project,
   Run,
   SimEventInput,
@@ -114,6 +115,8 @@ export class StudioService {
       name?: string;
       description?: string;
       language?: string;
+      environment?: string;
+      github?: GithubRepoRef;
     },
   ) {
     const ws = this.requireWorkspace(user, input.workspaceId);
@@ -127,6 +130,8 @@ export class StudioService {
       name,
       description: input.description?.trim() ?? "",
       language: input.language?.trim() ?? "typescript",
+      environment: input.environment?.trim() || undefined,
+      github: input.github,
       createdAt: now,
       updatedAt: now,
     };
@@ -146,6 +151,8 @@ export class StudioService {
       name?: string;
       description?: string;
       language?: string;
+      environment?: string;
+      github?: GithubRepoRef | null;
     },
   ) {
     const project = this.requireProject(user, id);
@@ -154,6 +161,12 @@ export class StudioService {
       project.description = input.description.trim();
     }
     if (input.language?.trim()) project.language = input.language.trim();
+    if (input.environment !== undefined) {
+      project.environment = input.environment?.trim() || undefined;
+    }
+    if (input.github !== undefined) {
+      project.github = input.github ?? undefined;
+    }
     project.updatedAt = new Date().toISOString();
     await this.store.saveProject(project);
     return this.projectView(project);

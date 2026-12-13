@@ -17,14 +17,34 @@ export interface Workspace {
   createdAt: string;
 }
 
+export interface GithubRepoRef {
+  fullName: string;
+  url: string;
+  description?: string;
+  language?: string;
+  defaultBranch: string;
+  visibility?: string;
+}
+
 export interface Project {
   id: string;
   workspaceId: string;
   name: string;
   description: string;
   language: string;
+  environment?: string;
+  github?: GithubRepoRef;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface GithubConnection {
+  userId: string;
+  accessToken: string;
+  tokenType: string;
+  scope?: string;
+  githubLogin?: string;
+  createdAt: string;
 }
 
 export interface SimEventInput {

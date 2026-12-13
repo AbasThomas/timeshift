@@ -296,6 +296,24 @@ export class FaultInjector {
     this.history = [];
   }
 
+  /**
+   * Restore a previously exported fault execution history (e.g. after
+   * loading persisted run state).
+   */
+  restoreExecutionHistory(records: FaultExecutionRecord[]): void {
+    this.history = records.map((record) => ({ ...record }));
+
+    for (const record of this.history) {
+      const match = /^operation-(\d+)$/.exec(record.id);
+      if (match) {
+        this.executionCounter = Math.max(
+          this.executionCounter,
+          Number(match[1]),
+        );
+      }
+    }
+  }
+
   clear(): void {
     this.rules.clear();
     this.history = [];

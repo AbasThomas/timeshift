@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { GithubIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Button,
   Card,
@@ -48,6 +50,7 @@ function ProjectsInner() {
     name: "",
     description: "",
     language: "typescript",
+    environment: "",
   });
   const [menuFor, setMenuFor] = useState<string | null>(null);
 
@@ -79,7 +82,7 @@ function ProjectsInner() {
         ...form,
       });
       setShowNew(false);
-      setForm({ name: "", description: "", language: "typescript" });
+      setForm({ name: "", description: "", language: "typescript", environment: "" });
       router.push(`/app/projects/${p.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to create.");
@@ -158,6 +161,15 @@ function ProjectsInner() {
                   </option>
                 ))}
               </Select>
+            </Field>
+            <Field label="Environment (optional)">
+              <Input
+                value={form.environment}
+                onChange={(e) =>
+                  setForm({ ...form, environment: e.target.value })
+                }
+                placeholder="Node.js, Python…"
+              />
             </Field>
           </div>
           <div className="mt-4">
@@ -267,11 +279,34 @@ function ProjectsInner() {
                 </div>
               </div>
               <div className="mt-4 flex items-center justify-between text-xs text-zinc-500">
-                <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono">
-                  {p.language}
+                <span className="flex items-center gap-2">
+                  <span className="rounded-md bg-white/5 px-2 py-0.5 font-mono">
+                    {p.language}
+                  </span>
+                  {p.environment && (
+                    <span className="rounded-md bg-purple-500/10 px-2 py-0.5 text-purple-300">
+                      {p.environment}
+                    </span>
+                  )}
                 </span>
                 <span>{p.simulationCount ?? 0} sims</span>
               </div>
+              {p.github && (
+                <a
+                  href={p.github.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs text-zinc-500 transition-colors hover:text-purple-300"
+                >
+                  <HugeiconsIcon icon={GithubIcon} size={12} className="shrink-0" />
+                  <span className="truncate font-mono">{p.github.fullName}</span>
+                  {p.github.defaultBranch && (
+                    <span className="rounded border border-white/10 px-1 font-mono text-[10px]">
+                      {p.github.defaultBranch}
+                    </span>
+                  )}
+                </a>
+              )}
               <p className="mt-2 text-xs text-zinc-600">
                 Created {new Date(p.createdAt).toLocaleDateString()}
               </p>

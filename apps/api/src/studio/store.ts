@@ -267,6 +267,9 @@ export class StoreService implements OnModuleInit, OnModuleDestroy {
       }
       runtime.scheduler.restoreExecutionHistory(r.event_history ?? []);
       runtime.faults.restoreExecutionHistory(r.fault_history ?? []);
+      if (r.status === "completed" || r.status === "failed") {
+        runtime.scheduler.clear();
+      }
       this.runs.set(run.id, run);
     }
     for (const r of traces.rows) {

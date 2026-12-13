@@ -5,36 +5,52 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Activity01Icon,
+  Add01Icon,
+  BarChartIcon,
   BookOpen01Icon,
   Clock01Icon,
+  CreditCardIcon,
   FolderGitIcon,
+  HelpCircleIcon,
+  Key01Icon,
   LayersIcon,
   LogoutIcon,
+  Menu01Icon,
   PlayIcon,
   PlugSocketIcon,
   Settings01Icon,
+  Settings02Icon,
+  SidebarLeftIcon,
+  Tick02Icon,
   TimelineIcon,
+  UnfoldMoreIcon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { useAuth } from "../lib/auth";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { post } from "../lib/api";
+import { useAuth } from "../lib/auth";
 
-const navItems = [
-  { href: "/app", label: "Overview", icon: Activity01Icon },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: IconSvgElement;
+  exact?: boolean;
+};
+
+const studioItems: NavItem[] = [
+  { href: "/app", label: "Overview", icon: Activity01Icon, exact: true },
   { href: "/app/projects", label: "Projects", icon: FolderGitIcon },
   { href: "/app/simulations", label: "Simulations", icon: Clock01Icon },
   { href: "/app/runs", label: "Runs", icon: PlayIcon },
   { href: "/app/traces", label: "Traces", icon: TimelineIcon },
   { href: "/app/integrations", label: "Integrations", icon: PlugSocketIcon },
-  { href: "/docs", label: "Documentation", icon: BookOpen01Icon, external: true },
 ];
 
-const workspaceItems = [
-  { href: "/app/settings/workspace", label: "Workspace settings" },
-  { href: "/app/settings/api-keys", label: "API keys" },
-  { href: "/app/settings/usage", label: "Usage" },
-  { href: "/app/settings/billing", label: "Billing" },
+const workspaceItems: NavItem[] = [
+  { href: "/app/settings/workspace", label: "Settings", icon: Settings02Icon },
+  { href: "/app/settings/api-keys", label: "API Keys", icon: Key01Icon },
+  { href: "/app/settings/usage", label: "Usage", icon: BarChartIcon },
+  { href: "/app/settings/billing", label: "Billing", icon: CreditCardIcon },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -72,192 +88,329 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const isActive = (item: NavItem) =>
+    item.exact ? pathname === item.href : pathname.startsWith(item.href);
+
+  const renderNavLink = (item: NavItem) => {
+    const active = isActive(item);
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        title={collapsed ? item.label : undefined}
+        onClick={() => setMobileOpen(false)}
+        className={`group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-all ${
+          collapsed ? "justify-center px-0" : ""
+        } ${
+          active
+            ? "bg-purple-500/10 text-zinc-50 ring-1 ring-inset ring-purple-500/25"
+            : "text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100"
+        }`}
+      >
+        {active && !collapsed && (
+          <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-r bg-purple-400" />
+        )}
+        <HugeiconsIcon
+          icon={item.icon}
+          size={16}
+          className={`shrink-0 transition-colors ${
+            active
+              ? "text-purple-400"
+              : "text-zinc-500 group-hover:text-zinc-300"
+          }`}
+        />
+        {!collapsed && <span className="truncate">{item.label}</span>}
+      </Link>
+    );
+  };
+
   const sidebar = (
-    <div className="flex h-full flex-col">
-      {/* logo + collapse */}
-      <div className="flex h-16 items-center justify-between border-b border-white/5 px-4">
-        <Link href="/app" className="flex items-center gap-2.5 font-semibold tracking-tight text-white">
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-purple-500/30 bg-gradient-to-br from-purple-500/20 to-purple-900/20 shadow-[0_0_15px_rgba(168,85,247,0.15)]">
-            <HugeiconsIcon icon={LayersIcon} size={15} className="text-purple-400" />
-          </span>
-          {!collapsed && "TimeShift"}
-        </Link>
-        <button
-          onClick={() => setCollapsed((v) => !v)}
-          className="hidden rounded-md p-1 text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200 lg:block"
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+    <div className="flex h-full flex-col bg-[#050508]">
+      {/* Brand header + collapse toggle */}
+      <div
+        className={`flex h-14 shrink-0 items-center border-b border-white/10 ${
+          collapsed ? "justify-center px-2" : "justify-between px-4"
+        }`}
+      >
+        <Link
+          href="/app"
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center gap-2.5 font-semibold tracking-tight text-white"
         >
-          {collapsed ? "»" : "«"}
-        </button>
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-purple-500/30 bg-purple-500/10 text-purple-400">
+            <HugeiconsIcon icon={LayersIcon} size={15} />
+          </span>
+          {!collapsed && <span className="text-sm">TimeShift</span>}
+        </Link>
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
+            className="hidden h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200 lg:flex"
+          >
+            <HugeiconsIcon icon={SidebarLeftIcon} size={16} />
+          </button>
+        )}
       </div>
 
-      {/* workspace selector */}
-      <div className="border-b border-white/5 p-3">
+      {collapsed && (
+        <div className="hidden justify-center border-b border-white/10 py-2 lg:flex">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200"
+          >
+            <HugeiconsIcon icon={SidebarLeftIcon} size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* Workspace selector + Quick create */}
+      <div className="space-y-2.5 border-b border-white/10 p-3">
         <div className="relative" ref={wsRef}>
           <button
-            onClick={() => setWsOpen((v) => !v)}
-            className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-[#0a0a0c] px-3 py-2 text-left text-sm text-zinc-200 transition-colors hover:border-white/20"
+            type="button"
+            onClick={() => !collapsed && setWsOpen((v) => !v)}
+            title={collapsed ? workspace?.name ?? "Workspace" : undefined}
+            className={`flex w-full items-center gap-2.5 rounded-lg border border-white/10 bg-[#0a0a0e] px-2.5 py-2 text-left transition-colors hover:border-white/20 ${
+              collapsed ? "justify-center px-0" : ""
+            }`}
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-purple-500/15 text-xs font-bold text-purple-300">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-purple-500/30 bg-purple-500/15 font-mono text-[11px] font-semibold text-purple-300">
               {(workspace?.name ?? "?").slice(0, 1).toUpperCase()}
             </span>
             {!collapsed && (
               <>
-                <span className="min-w-0 flex-1 truncate">
-                  {workspace?.name ?? "No workspace"}
-                </span>
-                <span className="text-zinc-500">▾</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-medium text-zinc-100">
+                    {workspace?.name ?? "No workspace"}
+                  </div>
+                  <div className="truncate font-mono text-[10px] text-zinc-500">
+                    Workspace
+                  </div>
+                </div>
+                <HugeiconsIcon
+                  icon={UnfoldMoreIcon}
+                  size={14}
+                  className="shrink-0 text-zinc-500"
+                />
               </>
             )}
           </button>
+
           {wsOpen && !collapsed && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl border border-white/10 bg-[#0a0a0c] py-1 shadow-2xl">
-              {workspaces.map((ws) => (
-                <button
-                  key={ws.id}
-                  onClick={() => {
-                    setWorkspace(ws);
-                    setWsOpen(false);
-                  }}
-                  className={`block w-full px-3 py-2 text-left text-sm transition-colors hover:bg-white/5 ${
-                    ws.id === workspace?.id
-                      ? "text-purple-300"
-                      : "text-zinc-300"
-                  }`}
-                >
-                  {ws.name}
-                </button>
-              ))}
-              <div className="my-1 border-t border-white/5" />
+            <div className="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0e] p-1 shadow-2xl">
+              <div className="px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                Switch workspace
+              </div>
+              <div className="max-h-48 overflow-y-auto">
+                {workspaces.map((ws) => {
+                  const selected = ws.id === workspace?.id;
+                  return (
+                    <button
+                      key={ws.id}
+                      type="button"
+                      onClick={() => {
+                        setWorkspace(ws);
+                        setWsOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-white/[0.05] ${
+                        selected ? "font-medium text-zinc-50" : "text-zinc-400"
+                      }`}
+                    >
+                      <span className="truncate">{ws.name}</span>
+                      {selected && (
+                        <HugeiconsIcon
+                          icon={Tick02Icon}
+                          size={14}
+                          className="shrink-0 text-purple-400"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="my-1 border-t border-white/10" />
               <Link
                 href="/app/settings/workspace"
-                onClick={() => setWsOpen(false)}
-                className="block px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-200"
+                onClick={() => {
+                  setWsOpen(false);
+                  setMobileOpen(false);
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/[0.05] hover:text-white"
               >
-                + Create workspace
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  size={14}
+                  className="text-purple-400"
+                />
+                Create workspace
               </Link>
             </div>
           )}
         </div>
+
+        <Link
+          href="/app/simulations/new"
+          onClick={() => setMobileOpen(false)}
+          title={collapsed ? "New simulation" : undefined}
+          className={`flex items-center justify-center gap-2 rounded-lg border border-purple-500/30 bg-purple-500/10 py-2 text-xs font-medium text-purple-200 transition-colors hover:border-purple-400/50 hover:bg-purple-500/20 hover:text-white ${
+            collapsed ? "px-0" : "px-3"
+          }`}
+        >
+          <HugeiconsIcon icon={Add01Icon} size={14} className="shrink-0" />
+          {!collapsed && <span>New simulation</span>}
+        </Link>
       </div>
 
-      {/* main nav */}
-      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
-        {navItems.map((item) => {
-          const active =
-            item.href === "/app"
-              ? pathname === "/app"
-              : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${
-                active
-                  ? "border border-white/5 bg-white/5 font-medium text-purple-300"
-                  : "text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
-              }`}
-            >
-              <HugeiconsIcon
-                icon={item.icon}
-                size={15}
-                className={active ? "text-purple-400" : "text-zinc-500"}
-              />
-              {!collapsed && item.label}
-            </Link>
-          );
-        })}
+      {/* Navigation sections */}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <div>
+          {!collapsed && (
+            <div className="mb-1.5 px-2.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-600">
+              Studio
+            </div>
+          )}
+          <div className="space-y-0.5">{studioItems.map(renderNavLink)}</div>
+        </div>
 
-        {!collapsed && (
-          <>
-            <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-zinc-600">
+        <div>
+          {!collapsed && (
+            <div className="mb-1.5 px-2.5 font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-600">
               Workspace
-            </p>
-            {workspaceItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`block rounded-lg px-3 py-1.5 text-sm transition-colors ${
-                  pathname === item.href
-                    ? "text-purple-300"
-                    : "text-zinc-500 hover:text-zinc-200"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </>
-        )}
+            </div>
+          )}
+          <div className="space-y-0.5">{workspaceItems.map(renderNavLink)}</div>
+        </div>
       </nav>
 
-      {/* bottom: usage + profile */}
-      <div className="border-t border-white/5 p-3">
-        {!collapsed && (
-          <Link
-            href="/app/settings/usage"
-            className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100"
-          >
-            <HugeiconsIcon icon={Activity01Icon} size={15} /> Usage
-          </Link>
-        )}
+      {/* Bottom: Docs link + User profile */}
+      <div className="border-t border-white/10 p-3">
+        <Link
+          href="/docs"
+          title={collapsed ? "Documentation" : undefined}
+          onClick={() => setMobileOpen(false)}
+          className={`mb-2 flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-zinc-400 transition-colors hover:bg-white/[0.04] hover:text-zinc-100 ${
+            collapsed ? "justify-center px-0" : ""
+          }`}
+        >
+          <HugeiconsIcon
+            icon={BookOpen01Icon}
+            size={16}
+            className="shrink-0 text-zinc-500"
+          />
+          {!collapsed && <span>Documentation</span>}
+        </Link>
+
         <div className="relative" ref={userRef}>
           <button
+            type="button"
             onClick={() => setUserOpen((v) => !v)}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
+            title={collapsed ? user.name : undefined}
+            className={`flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2 py-2 text-left transition-colors hover:border-white/10 hover:bg-white/[0.04] ${
+              collapsed ? "justify-center px-0" : ""
+            }`}
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-700 text-xs font-bold text-zinc-200">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-zinc-800 text-xs font-semibold text-zinc-200">
               {user.name.slice(0, 1).toUpperCase()}
             </span>
             {!collapsed && (
               <>
-                <span className="min-w-0 flex-1 truncate text-left">
-                  {user.name}
-                </span>
-                <span className="text-zinc-500">▾</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-medium text-zinc-200">
+                    {user.name}
+                  </div>
+                  <div className="truncate text-[11px] text-zinc-500">
+                    {user.email}
+                  </div>
+                </div>
+                <HugeiconsIcon
+                  icon={UnfoldMoreIcon}
+                  size={14}
+                  className="shrink-0 text-zinc-500"
+                />
               </>
             )}
           </button>
+
           {userOpen && (
-            <div className="absolute bottom-full left-0 right-0 z-30 mb-1 rounded-xl border border-white/10 bg-[#0a0a0c] py-1 shadow-2xl">
-              <div className="border-b border-white/5 px-3 py-2">
-                <p className="truncate text-sm font-medium text-zinc-100">
+            <div
+              className={`absolute bottom-full z-30 mb-1.5 overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0e] p-1 shadow-2xl ${
+                collapsed ? "left-0 w-56" : "left-0 right-0"
+              }`}
+            >
+              <div className="border-b border-white/10 px-2.5 py-2">
+                <p className="truncate text-xs font-medium text-zinc-100">
                   {user.name}
                 </p>
-                <p className="truncate text-xs text-zinc-500">
+                <p className="truncate text-[11px] text-zinc-500">
                   {user.email}
                 </p>
               </div>
-              <Link
-                href="/app/settings/profile"
-                onClick={() => setUserOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
-              >
-                <HugeiconsIcon icon={UserIcon} size={14} /> Profile settings
-              </Link>
-              <Link
-                href="/app/settings/preferences"
-                onClick={() => setUserOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
-              >
-                <HugeiconsIcon icon={Settings01Icon} size={14} /> Preferences
-              </Link>
-              <Link
-                href="/help"
-                onClick={() => setUserOpen(false)}
-                className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5"
-              >
-                <HugeiconsIcon icon={BookOpen01Icon} size={14} /> Help &amp; support
-              </Link>
-              <button
-                onClick={() => {
-                  logout();
-                  router.push("/");
-                }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-red-400 transition-colors hover:bg-white/5"
-              >
-                <HugeiconsIcon icon={LogoutIcon} size={14} /> Sign out
-              </button>
+              <div className="py-1">
+                <Link
+                  href="/app/settings/profile"
+                  onClick={() => {
+                    setUserOpen(false);
+                    setMobileOpen(false);
+                  }}
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-zinc-300 transition-colors hover:bg-white/[0.05] hover:text-white"
+                >
+                  <HugeiconsIcon
+                    icon={UserIcon}
+                    size={14}
+                    className="text-zinc-500"
+                  />
+                  Profile settings
+                </Link>
+                <Link
+                  href="/app/settings/preferences"
+                  onClick={() => {
+                    setUserOpen(false);
+                    setMobileOpen(false);
+                  }}
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-zinc-300 transition-colors hover:bg-white/[0.05] hover:text-white"
+                >
+                  <HugeiconsIcon
+                    icon={Settings01Icon}
+                    size={14}
+                    className="text-zinc-500"
+                  />
+                  Preferences
+                </Link>
+                <Link
+                  href="/help"
+                  onClick={() => {
+                    setUserOpen(false);
+                    setMobileOpen(false);
+                  }}
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs text-zinc-300 transition-colors hover:bg-white/[0.05] hover:text-white"
+                >
+                  <HugeiconsIcon
+                    icon={HelpCircleIcon}
+                    size={14}
+                    className="text-zinc-500"
+                  />
+                  Help &amp; support
+                </Link>
+              </div>
+              <div className="border-t border-white/10 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    router.push("/");
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs text-red-400 transition-colors hover:bg-red-500/10"
+                >
+                  <HugeiconsIcon icon={LogoutIcon} size={14} />
+                  Sign out
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -267,42 +420,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-[#020204]">
-      {/* desktop sidebar */}
+      {/* Sticky desktop sidebar */}
       <aside
-        className={`hidden border-r border-white/5 bg-[#020204] transition-all lg:block ${
-          collapsed ? "w-16" : "w-60"
+        className={`sticky top-0 hidden h-screen shrink-0 border-r border-white/10 bg-[#050508] transition-[width] duration-200 lg:block ${
+          collapsed ? "w-16" : "w-64"
         }`}
       >
         {sidebar}
       </aside>
 
-      {/* mobile drawer */}
+      {/* Mobile drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="absolute inset-0 bg-black/60"
+            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="absolute left-0 top-0 h-full w-64 border-r border-white/5 bg-[#020204]">
+          <aside className="absolute left-0 top-0 h-full w-64 border-r border-white/10 bg-[#050508] shadow-2xl">
             {sidebar}
           </aside>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* mobile top bar */}
-        <div className="flex h-14 items-center gap-3 border-b border-white/5 px-4 lg:hidden">
+        {/* Mobile top bar */}
+        <div className="flex h-14 items-center gap-3 border-b border-white/10 bg-[#050508] px-4 lg:hidden">
           <button
+            type="button"
             onClick={() => setMobileOpen(true)}
-            className="rounded-md p-1 text-zinc-400 transition-colors hover:bg-white/5"
+            aria-label="Open navigation"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-300 transition-colors hover:bg-white/[0.08]"
           >
-            ☰
+            <HugeiconsIcon icon={Menu01Icon} size={17} />
           </button>
-          <span className="font-bold text-white">TimeShift</span>
-          <span className="ml-auto text-sm text-zinc-500">
+          <Link href="/app" className="flex items-center gap-2 font-semibold text-white">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md border border-purple-500/30 bg-purple-500/10 text-purple-400">
+              <HugeiconsIcon icon={LayersIcon} size={13} />
+            </span>
+            <span className="text-sm">TimeShift</span>
+          </Link>
+          <span className="ml-auto truncate font-mono text-xs text-zinc-500">
             {workspace?.name}
           </span>
         </div>
+
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>

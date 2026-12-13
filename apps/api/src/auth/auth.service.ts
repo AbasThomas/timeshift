@@ -58,8 +58,9 @@ export class AuthService {
       createdAt: new Date().toISOString(),
     };
     this.store.users.set(user.id, user);
+    await this.store.saveUser(user);
 
-    const workspace = this.createWorkspaceFor(user, `${name}'s workspace`);
+    const workspace = await this.createWorkspaceFor(user, `${name}'s workspace`);
     const token = await signToken(user.id);
 
     return { token, user: this.publicUser(user), workspace };
@@ -93,7 +94,7 @@ export class AuthService {
     };
   }
 
-  forgotPassword(email?: string) {
+  async forgotPassword(email?: string) {
     const normalized = email?.trim().toLowerCase();
     const user = normalized ? this.store.byEmail(normalized) : undefined;
 
@@ -107,6 +108,9 @@ export class AuthService {
         userId: user.id,
         expiresAt: Date.now() + 60 * 60 * 1000,
       });
+      await this.store.savePasswordReset(
+        this.store.passwordResets.get(token)!,
+      );
       // Dev-only affordance so the flow is testable without email.
       response.devResetToken = token;
     }
@@ -114,7 +118,7 @@ export class AuthService {
     return response;
   }
 
-  resetPassword(input: {
+  async resetPassword(input: {
     token?: string;
     password?: string;
   }) {
@@ -136,6 +140,8 @@ export class AuthService {
 
     user.passwordHash = hashPassword(input.password!);
     this.store.passwordResets.delete(record.token);
+    await this.store.saveUser(user);
+    await this.store.deletePasswordReset(record.token);
     return { ok: true };
   }
 
@@ -145,10 +151,10 @@ export class AuthService {
     );
   }
 
-  private createWorkspaceFor(
+  private async createWorkspaceFor(
     user: User,
     name: string,
-  ): Workspace {
+  ): Promise<Workspace> {
     const workspace: Workspace = {
       id: randomUUID(),
       name,
@@ -157,6 +163,7 @@ export class AuthService {
       createdAt: new Date().toISOString(),
     };
     this.store.workspaces.set(workspace.id, workspace);
+    await this.store.saveWorkspace(workspace);
     return workspace;
   }
 

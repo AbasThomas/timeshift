@@ -1,8 +1,42 @@
 import { BadRequestException } from "@nestjs/common";
-import type { SimulationEvent, SimulationRuntime } from "@timeshift/engine";
-import type { SimEventInput } from "./types.js";
+import { SimulationRuntime } from "@timeshift/engine";
+import type { SimulationEvent } from "@timeshift/engine";
+import type { FaultRule } from "@timeshift/fault-injection";
+import type { SimEventInput, SimulationConfig } from "./types.js";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Build a fresh SimulationRuntime from a stored simulation config.
+ * Used both when instantiating a new run and when restoring runs
+ * from persistence after a restart (execution history is not
+ * persisted, so restored runs start with an empty history).
+ */
+export function buildRuntime(config: SimulationConfig): SimulationRuntime {
+  const runtime = new SimulationRuntime({
+    startTime: new Date(config.startTime),
+    seed: config.seed,
+  });
+
+  registerHandlers(
+    runtime,
+    config.events.map((e) => e.name),
+    config.failEvents,
+  );
+
+  for (const event of JSON.parse(
+    JSON.stringify(config.events),
+  ) as SimEventInput[]) {
+    applyEvent(runtime, event);
+  }
+  for (const rule of JSON.parse(
+    JSON.stringify(config.faults),
+  ) as FaultRule[]) {
+    runtime.faults.addRule(rule);
+  }
+
+  return runtime;
+}
 
 export function toEvent(input: SimEventInput): SimulationEvent {
   const scheduledAt = new Date(input.scheduledAt);

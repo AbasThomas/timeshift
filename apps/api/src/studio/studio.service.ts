@@ -5,7 +5,6 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { randomBytes, randomUUID } from "node:crypto";
-import { SimulationRuntime } from "@timeshift/engine";
 import type { FaultRule } from "@timeshift/fault-injection";
 import type { User } from "./types.js";
 import type {
@@ -21,8 +20,7 @@ import { TRACE_SCHEMA_VERSION } from "./types.js";
 import { StoreService } from "./store.js";
 import {
   DAY_MS,
-  applyEvent,
-  registerHandlers,
+  buildRuntime,
   subscriptionScenarioEvents,
 } from "./presets.js";
 import { hashSecret } from "../auth/auth.util.js";
@@ -52,7 +50,7 @@ export class StudioService {
     );
   }
 
-  createWorkspace(user: User, input: { name?: string }) {
+  async createWorkspace(user: User, input: { name?: string }) {
     const name = input.name?.trim();
     if (!name) throw new BadRequestException("Workspace name is required.");
     const workspace: Workspace = {
@@ -63,22 +61,27 @@ export class StudioService {
       createdAt: new Date().toISOString(),
     };
     this.store.workspaces.set(workspace.id, workspace);
+    await this.store.saveWorkspace(workspace);
     return workspace;
   }
 
-  updateWorkspace(user: User, id: string, input: { name?: string }) {
+  async updateWorkspace(user: User, id: string, input: { name?: string }) {
     const ws = this.requireWorkspace(user, id);
     if (input.name?.trim()) ws.name = input.name.trim();
+    await this.store.saveWorkspace(ws);
     return ws;
   }
 
-  deleteWorkspace(user: User, id: string) {
+  async deleteWorkspace(user: User, id: string) {
     const ws = this.requireWorkspace(user, id);
     for (const [key, p] of this.store.projects) {
       if (p.workspaceId === id) this.store.projects.delete(key);
     }
     for (const [key, s] of this.store.simulations) {
       if (s.workspaceId === id) this.store.simulations.delete(key);
+    }
+    for (const [key, r] of this.store.runs) {
+      if (r.workspaceId === id) this.store.runs.delete(key);
     }
     for (const [key, t] of this.store.traces) {
       if (t.workspaceId === id) this.store.traces.delete(key);
@@ -87,7 +90,8 @@ export class StudioService {
       if (k.workspaceId === id) this.store.apiKeys.delete(key);
     }
     this.store.workspaces.delete(id);
-    return { id, deleted: true };
+    await this.store.deleteWorkspaceCascade(id);
+    return { id: ws.id, deleted: true };
   }
 
   // ---------- projects ----------
@@ -103,7 +107,7 @@ export class StudioService {
       .map((p) => this.projectView(p));
   }
 
-  createProject(
+  async createProject(
     user: User,
     input: {
       workspaceId?: string;
@@ -127,6 +131,7 @@ export class StudioService {
       updatedAt: now,
     };
     this.store.projects.set(project.id, project);
+    await this.store.saveProject(project);
     return this.projectView(project);
   }
 
@@ -134,7 +139,7 @@ export class StudioService {
     return this.projectView(this.requireProject(user, id));
   }
 
-  updateProject(
+  async updateProject(
     user: User,
     id: string,
     input: {
@@ -150,18 +155,21 @@ export class StudioService {
     }
     if (input.language?.trim()) project.language = input.language.trim();
     project.updatedAt = new Date().toISOString();
+    await this.store.saveProject(project);
     return this.projectView(project);
   }
 
-  deleteProject(user: User, id: string) {
+  async deleteProject(user: User, id: string) {
     const project = this.requireProject(user, id);
-    for (const [key, s] of this.store.simulations) {
+    for (const s of this.store.simulations.values()) {
       if (s.projectId === id) {
         s.projectId = undefined;
         s.updatedAt = new Date().toISOString();
+        await this.store.saveSimulation(s);
       }
     }
     this.store.projects.delete(id);
+    await this.store.deleteProject(id);
     return { id: project.id, deleted: true };
   }
 
@@ -182,7 +190,7 @@ export class StudioService {
       .map((s) => this.simulationView(s));
   }
 
-  createSimulation(
+  async createSimulation(
     user: User,
     input: {
       workspaceId?: string;
@@ -255,6 +263,7 @@ export class StudioService {
       updatedAt: now,
     };
     this.store.simulations.set(sim.id, sim);
+    await this.store.saveSimulation(sim);
     return this.simulationView(sim);
   }
 
@@ -262,7 +271,7 @@ export class StudioService {
     return this.simulationDetail(this.requireSimulation(user, id));
   }
 
-  updateSimulation(
+  async updateSimulation(
     user: User,
     id: string,
     input: Partial<{
@@ -302,10 +311,11 @@ export class StudioService {
       sim.failEvents = input.failEvents;
     }
     sim.updatedAt = new Date().toISOString();
+    await this.store.saveSimulation(sim);
     return this.simulationDetail(sim);
   }
 
-  duplicateSimulation(user: User, id: string) {
+  async duplicateSimulation(user: User, id: string) {
     const sim = this.requireSimulation(user, id);
     const copy: SimulationConfig = {
       ...clone(sim),
@@ -315,21 +325,23 @@ export class StudioService {
       updatedAt: new Date().toISOString(),
     };
     this.store.simulations.set(copy.id, copy);
+    await this.store.saveSimulation(copy);
     return this.simulationDetail(copy);
   }
 
-  deleteSimulation(user: User, id: string) {
+  async deleteSimulation(user: User, id: string) {
     const sim = this.requireSimulation(user, id);
     for (const [key, run] of this.store.runs) {
       if (run.simulationId === id) this.store.runs.delete(key);
     }
     this.store.simulations.delete(id);
+    await this.store.deleteSimulation(id);
     return { id: sim.id, deleted: true };
   }
 
   // ---------- simulation events ----------
 
-  addEvent(
+  async addEvent(
     user: User,
     simulationId: string,
     input: SimEventInput,
@@ -343,10 +355,11 @@ export class StudioService {
     }
     sim.events.push({ ...input });
     sim.updatedAt = new Date().toISOString();
+    await this.store.saveSimulation(sim);
     return this.simulationDetail(sim);
   }
 
-  updateEvent(
+  async updateEvent(
     user: User,
     simulationId: string,
     eventId: string,
@@ -361,10 +374,11 @@ export class StudioService {
     this.validateEventInput(merged);
     sim.events[index] = merged;
     sim.updatedAt = new Date().toISOString();
+    await this.store.saveSimulation(sim);
     return this.simulationDetail(sim);
   }
 
-  removeEvent(user: User, simulationId: string, eventId: string) {
+  async removeEvent(user: User, simulationId: string, eventId: string) {
     const sim = this.requireSimulation(user, simulationId);
     const before = sim.events.length;
     sim.events = sim.events.filter((e) => e.id !== eventId);
@@ -373,12 +387,13 @@ export class StudioService {
     }
     sim.failEvents = sim.failEvents.filter((n) => n !== eventId);
     sim.updatedAt = new Date().toISOString();
+    await this.store.saveSimulation(sim);
     return this.simulationDetail(sim);
   }
 
   // ---------- simulation faults ----------
 
-  addFault(
+  async addFault(
     user: User,
     simulationId: string,
     rule: FaultRule,
@@ -392,10 +407,11 @@ export class StudioService {
     }
     sim.faults.push({ ...rule });
     sim.updatedAt = new Date().toISOString();
+    await this.store.saveSimulation(sim);
     return this.simulationDetail(sim);
   }
 
-  updateFault(
+  async updateFault(
     user: User,
     simulationId: string,
     faultId: string,
@@ -410,10 +426,11 @@ export class StudioService {
     this.validateFaultRule(merged);
     sim.faults[index] = merged;
     sim.updatedAt = new Date().toISOString();
+    await this.store.saveSimulation(sim);
     return this.simulationDetail(sim);
   }
 
-  removeFault(user: User, simulationId: string, faultId: string) {
+  async removeFault(user: User, simulationId: string, faultId: string) {
     const sim = this.requireSimulation(user, simulationId);
     const before = sim.faults.length;
     sim.faults = sim.faults.filter((f) => f.id !== faultId);
@@ -421,6 +438,7 @@ export class StudioService {
       throw new NotFoundException(`Fault "${faultId}" not found.`);
     }
     sim.updatedAt = new Date().toISOString();
+    await this.store.saveSimulation(sim);
     return this.simulationDetail(sim);
   }
 
@@ -434,6 +452,7 @@ export class StudioService {
     const sim = this.requireSimulation(user, simulationId);
     const run = this.instantiate(sim, input.name);
     this.store.runs.set(run.id, run);
+    await this.store.saveRun(run);
 
     if (input.advanceDays !== undefined) {
       await run.runtime.start();
@@ -512,6 +531,7 @@ export class StudioService {
     if (run.status === "completed" && !run.completedAt) {
       run.completedAt = new Date().toISOString();
     }
+    await this.store.saveRun(run);
     return this.runSummary(run);
   }
 
@@ -519,6 +539,7 @@ export class StudioService {
     const run = this.requireRun(user, id);
     run.runtime.pause();
     run.status = run.runtime.getStatus();
+    await this.store.saveRun(run);
     return this.runSummary(run);
   }
 
@@ -529,20 +550,22 @@ export class StudioService {
     }
     await run.runtime.start();
     run.status = run.runtime.getStatus();
+    await this.store.saveRun(run);
     return this.runSummary(run);
   }
 
-  stopRun(user: User, id: string) {
+  async stopRun(user: User, id: string) {
     const run = this.requireRun(user, id);
     run.runtime.stop();
     run.status = "completed";
     run.completedAt = new Date().toISOString();
+    await this.store.saveRun(run);
     return this.runSummary(run);
   }
 
   // ---------- traces ----------
 
-  exportTrace(user: User, runId: string, name?: string) {
+  async exportTrace(user: User, runId: string, name?: string) {
     const run = this.requireRun(user, runId);
     const runtime = run.runtime;
     const history = runtime.scheduler.getExecutionHistory();
@@ -571,6 +594,7 @@ export class StudioService {
       faultExecutions: runtime.faults.getExecutionHistory(),
     };
     this.store.traces.set(trace.id, trace);
+    await this.store.saveTrace(trace);
     return trace;
   }
 
@@ -593,9 +617,10 @@ export class StudioService {
     return trace;
   }
 
-  deleteTrace(user: User, id: string) {
+  async deleteTrace(user: User, id: string) {
     const trace = this.getTrace(user, id);
     this.store.traces.delete(id);
+    await this.store.deleteTrace(id);
     return { id: trace.id, deleted: true };
   }
 
@@ -618,11 +643,14 @@ export class StudioService {
       updatedAt: new Date().toISOString(),
     };
     this.store.simulations.set(sim.id, sim);
+    await this.store.saveSimulation(sim);
 
     const run = this.instantiate(sim, `replay-of-${trace.runId.slice(0, 8)}`);
     this.store.runs.set(run.id, run);
+    await this.store.saveRun(run);
     await run.runtime.start();
     run.status = run.runtime.getStatus();
+    await this.store.saveRun(run);
     return {
       traceId: trace.id,
       simulation: this.simulationView(sim),
@@ -723,7 +751,7 @@ export class StudioService {
       }));
   }
 
-  createApiKey(user: User, workspaceId: string, name?: string) {
+  async createApiKey(user: User, workspaceId: string, name?: string) {
     this.requireWorkspace(user, workspaceId);
     const secret = `tsk_${randomBytes(24).toString("hex")}`;
     const key: ApiKey = {
@@ -735,15 +763,17 @@ export class StudioService {
       createdAt: new Date().toISOString(),
     };
     this.store.apiKeys.set(key.id, key);
+    await this.store.saveApiKey(key);
     // Full secret is returned exactly once.
     return { ...key, secret, secretHash: undefined };
   }
 
-  revokeApiKey(user: User, keyId: string) {
+  async revokeApiKey(user: User, keyId: string) {
     const key = this.store.apiKeys.get(keyId);
     if (!key) throw new NotFoundException("API key not found.");
     this.requireWorkspace(user, key.workspaceId);
     key.revokedAt = new Date().toISOString();
+    await this.store.saveApiKey(key);
     return { id: key.id, revoked: true };
   }
 
@@ -821,14 +851,17 @@ export class StudioService {
       updatedAt: new Date().toISOString(),
     };
     this.store.simulations.set(sim.id, sim);
+    await this.store.saveSimulation(sim);
 
     const run = this.instantiate(sim);
     this.store.runs.set(run.id, run);
+    await this.store.saveRun(run);
     await run.runtime.start();
     await run.runtime.advanceBy(60 * DAY_MS);
     run.runtime.stop();
     run.status = "completed";
     run.completedAt = new Date().toISOString();
+    await this.store.saveRun(run);
 
     const history = run.runtime.scheduler.getExecutionHistory();
     return {
@@ -852,28 +885,13 @@ export class StudioService {
     sim: SimulationConfig,
     name?: string,
   ): Run {
-    const runtime = new SimulationRuntime({
-      startTime: new Date(sim.startTime),
-      seed: sim.seed,
-    });
-
-    const names = sim.events.map((e) => e.name);
-    registerHandlers(runtime, names, sim.failEvents);
-
-    for (const event of clone(sim.events)) {
-      applyEvent(runtime, event);
-    }
-    for (const rule of clone(sim.faults) as FaultRule[]) {
-      runtime.faults.addRule(rule);
-    }
-
     return {
       id: randomUUID(),
       simulationId: sim.id,
       workspaceId: sim.workspaceId,
       name: name?.trim() || `${sim.name} run`,
       status: "idle",
-      runtime,
+      runtime: buildRuntime(sim),
       config: clone(sim),
       createdAt: new Date().toISOString(),
     };
